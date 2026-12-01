@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.augustfu-droid/agent-usage-radar",
+  "title": "Agent Usage Radar MCP",
+  "description": "Zero-dependency local AI agent token & AIGC credit auditor + stdio MCP server across Host and WSL2.",
+  "repository": {
+    "url": "https://github.com/augustfu-droid/agent-usage-radar",
+    "source": "github"
+  },
+  "version": "1.0.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "agent-usage-radar",
+      "version": "1.0.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}
