@@ -1,0 +1,201 @@
+#!/usr/bin/env node
+/**
+ * Agent Usage Radar CLI.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { runFullScan } from '../src/engine/scan-all.mjs';
+import { PRICE_FEED_SCHEMA_UNSUPPORTED, PRICING_SCHEMA_VERSION, syncPricingCatalog } from '../src/pricing/catalog.mjs';
+import { loadOrInitLicenseState, activateBuyoutLicense } from '../src/license/trial-and-buyout.mjs';
+import { assertZeroPii, publicLicenseStatus } from '../src/utils/sanitize.mjs';
+import { startMcpServer } from '../src/mcp/server.mjs';
+
+const commands = {
+  scan: ['no-wsl'], html: ['out', 'no-wsl'], json: ['out', 'no-wsl'],
+  'sync-prices': [], status: [], activate: [], ui: ['port', 'no-open', 'no-wsl'],
+  mcp: [], help: [],
+};
+
+const errorByCommand = {
+  scan: 'Scan failed. Run status to check the local installation.',
+  json: 'JSON export failed. Check local storage and the destination.',
+  html: 'HTML export failed. Check local storage and the destination.',
+  status: 'License status unavailable.',
+  activate: 'Activation failed. Check signed license and issuer availability.',
+  ui: 'Dashboard failed to start. Check whether the selected local port is available.',
+  mcp: 'MCP server failed.',
+  'sync-prices': 'Price sync failed. The previous catalog is still available if it is valid.',
+};
+
+const needPro = () => Boolean(loadOrInitLicenseState().active);
+const currency = (n) => n.toFixed(2);
+const formatCredits = (n) => n.toLocaleString(undefined, { maximumFractionDigits: 4 });
+
+function fmtNum(n) {
+  if (n >= 1e9) return `${(n / 1e9).toFixed(3)}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`;
+  return String(Math.round(n));
+}
+
+function printTerminalSummary(report) {
+  const s = report.summary;
+  console.log('\n================================================================================');
+  console.log(' KESTREL AGENT USAGE RADAR — Local AI Usage & Credit Audit');
+  console.log('================================================================================');
+  console.log(` License       : ${report.license.modeLabel}`);
+  console.log(` Price Catalog : ${report.pricingCatalog.updatedAt} (${report.pricingCatalog.modelCount} models, ${report.pricingCatalog.sourceType}) | Rates date: ${report.pricingCatalog.asOf ?? report.pricingCatalog.updatedAt}`);
+  console.log(` Environments  : ${s.environmentsScanned.join(', ')} (${report.durationMs}ms)`);
+  console.log(` Tools Found   : ${s.detectedToolCount} | Sessions: ${s.totalSessions} | Calls: ${s.totalCalls} | AIGC Tasks: ${s.totalTasks}`);
+  console.log(` Total Tokens  : ${fmtNum(s.totalTokens)} (Uncached In: ${fmtNum(s.uncachedInputTokens)}, Cache Read: ${fmtNum(s.cacheReadTokens)}, Cache Write: ${fmtNum(s.cacheWriteTokens)}, Out: ${fmtNum(s.outputTokens)}, Unsplit: ${fmtNum(s.unsplitTokens)})`);
+  console.log(` Cache Savings : $${currency(s.totalCacheSavedUsd)} (¥${currency(s.totalCacheSavedCny)}) estimated | Input hit ratio: ${s.cacheHitRatioPct}%`);
+  console.log(` Known Value   : $${currency(s.totalActualUsd)} (¥${currency(s.totalActualCny)}) | Recorded: $${currency(s.totalRecordedUsd)} | Estimated: $${currency(s.totalEstimatedUsd)}`);
+  console.log(` Unpriced      : ${fmtNum(s.unpricedTokens)} tokens | ${fmtNum(s.unpricedActivityCount)} activity records`);
+  for (const credits of s.creditsByTool) {
+    const missing = credits.unknownCreditCount ? ` | ${credits.unknownCreditCount} task records missing credit values` : '';
+    console.log(` AIGC Credits  : ${credits.toolName} ${formatCredits(credits.creditsUsed)} logged (${formatCredits(credits.unpricedCredits)} unpriced)${missing}`);
+  }
+  if (report.ledgerStatus) console.log(` History Rows  : ${report.ledgerStatus.ledgerRows}`);
+  if (s.sourceCoverageIncomplete) console.log(' Coverage      : Some sources are incomplete or have no measured usage.');
+  for (const { scope, kind, envId, count } of report.warnings) {
+    console.log(` Warning       : ${scope} (${kind})${envId ? ` [${envId}]` : ''}${count ? ` ×${count}` : ''}`);
+  }
+  console.log('--------------------------------------------------------------------------------');
+  for (const tool of report.tools) {
+    let metric;
+    if (tool.precision === 'activity_only') {
+      metric = tool.unpricedActivityCount
+        ? `${fmtNum(tool.unpricedActivityCount)} activity records`
+        : tool.notes || 'Detected; no measured activity';
+    } else if (tool.precision === 'logged_credits' || tool.precision === 'exact_credits') {
+      metric = `${formatCredits(tool.creditsUsed)} logged credits (${tool.tasksCount} tasks)`;
+    } else {
+      metric = `${fmtNum(tool.totalTokens)} tok | $${currency(tool.actualUsd)} known | ${fmtNum(tool.unpricedTokens)} unpriced tok`;
+    }
+    console.log(`  [${tool.envId}] ${tool.toolName.padEnd(32)} ${metric}`);
+  }
+  console.log('--------------------------------------------------------------------------------');
+  console.log(' TOP VENDORS');
+  for (const vendor of report.vendors.slice(0, 12)) {
+    console.log(`  ${vendor.vendor.padEnd(22)} Tokens: ${fmtNum(vendor.totalTokens).padStart(9)} | Known: $${currency(vendor.actualUsd)} | Unpriced: ${fmtNum(vendor.unpricedTokens)} tok`);
+  }
+  console.log('================================================================================\n');
+}
+
+function showHelp() {
+  console.log(`
+Agent Usage Radar
+
+Usage:
+  agent-radar scan [--no-wsl]                 Terminal usage summary
+  agent-radar html [--out file.html]          Offline bilingual dashboard (Trial / Pro)
+  agent-radar json [--out file.json]          Zero-PII JSON export (Trial / Pro)
+  agent-radar sync-prices [url]               Update local pricing catalog
+  agent-radar status                         Show local trial or licensed status
+  agent-radar activate <signed-key>           Activate a supported signed license
+  agent-radar ui [--port 7788] [--no-open]    Local browser dashboard (Trial / Pro)
+  agent-radar mcp                            Stdio MCP server (Trial / Pro)
+`);
+}
+
+function parseCommand(args) {
+  const command = args[0] && !args[0].startsWith('-') ? args[0] : 'scan';
+  if (!Object.hasOwn(commands, command)) throw new Error('Invalid command');
+  const options = { help: { type: 'boolean', short: 'h' } };
+  for (const flag of commands[command]) options[flag] = { type: flag === 'out' || flag === 'port' ? 'string' : 'boolean' };
+  const argsAfterCommand = args[0] === command ? args.slice(1) : args;
+  const { values, positionals } = parseArgs({ args: argsAfterCommand, options, strict: true, allowPositionals: true });
+  if (values.help || command === 'help') return { command: 'help' };
+  const maxPositionals = command === 'activate' || command === 'sync-prices' ? 1 : 0;
+  if (positionals.length > maxPositionals || (command === 'activate' && positionals.length !== 1)) throw new Error('Invalid arguments');
+  if ('out' in values && !values.out.trim()) throw new Error('Invalid output');
+  if ('port' in values && (!/^\d{1,5}$/.test(values.port) || +values.port < 1 || +values.port > 65535)) throw new Error('Invalid port');
+  return { command, values, argument: positionals[0] };
+}
+
+function requirePro() {
+  if (needPro()) return true;
+  console.error('This command requires an active trial or a supported signed Pro license. Run agent-radar status.');
+  process.exitCode = 2;
+  return false;
+}
+
+function writeReport(outPath, content) {
+  fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
+  fs.writeFileSync(outPath, content, { encoding: 'utf8', mode: 0o600 });
+}
+
+async function main() {
+  let parsed;
+  try {
+    parsed = parseCommand(process.argv.slice(2));
+  } catch {
+    console.error('Invalid command or arguments. Run agent-radar help.');
+    process.exitCode = 2;
+    return;
+  }
+
+  const { command, values, argument } = parsed;
+  try {
+    switch (command) {
+      case 'help':
+        showHelp();
+        break;
+      case 'sync-prices': {
+        const res = await syncPricingCatalog(argument);
+        const summary = `${res.updatedAt}, revision ${res.revision}, ${res.modelCount} models`;
+        console.log(res.unchanged ? `Pricing catalog already current (${summary}).` : `Pricing catalog synced (${summary}).`);
+        break;
+      }
+      case 'status':
+        console.log(JSON.stringify(publicLicenseStatus(loadOrInitLicenseState()), null, 2));
+        break;
+      case 'activate':
+        await activateBuyoutLicense(argument);
+        console.log('Signed Pro license activated.');
+        break;
+      case 'mcp':
+        if (requirePro()) await startMcpServer();
+        break;
+      case 'ui': {
+        if (!requirePro()) break;
+        const { startUiServer } = await import('../src/ui/server.mjs');
+        await startUiServer({ port: Number(values.port ?? 7788), includeWsl: !values['no-wsl'], open: !values['no-open'] });
+        break;
+      }
+      default: {
+        if (command !== 'scan' && !requirePro()) break;
+        const report = await runFullScan({ includeWsl: !values['no-wsl'] });
+        assertZeroPii(report);
+        if (command === 'scan') {
+          printTerminalSummary(report);
+        } else if (requirePro()) {
+          if (command === 'json') {
+            const serialized = JSON.stringify(report, null, 2) + '\n';
+            if (values.out) {
+              writeReport(values.out, serialized);
+              console.log('Saved Zero-PII JSON report.');
+            } else {
+              process.stdout.write(serialized);
+            }
+          } else {
+            const { renderHtmlDashboard } = await import('../src/report/html-dashboard.mjs');
+            writeReport(values.out ?? 'agent-usage-radar-report.html', renderHtmlDashboard(report));
+            console.log('Saved Zero-PII bilingual HTML report.');
+          }
+        }
+        break;
+      }
+    }
+  } catch (error) {
+    if (command === 'sync-prices' && error?.code === PRICE_FEED_SCHEMA_UNSUPPORTED) {
+      console.error(`Price feed uses an unsupported schema. Expected schema ${PRICING_SCHEMA_VERSION}. Using the latest valid local catalog.`);
+    } else {
+      console.error(errorByCommand[command] ?? 'Command failed.');
+    }
+    process.exitCode = 1;
+  }
+}
+
+await main();

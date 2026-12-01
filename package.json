@@ -1,0 +1,40 @@
+{
+  "name": "agent-usage-radar",
+  "version": "1.0.0",
+  "description": "Local-first Zero-PII universal AI agent, IDE, CLI, and AIGC multimedia token & credit usage radar across Host + WSL.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "Agent-Radar-UI.cmd",
+    "Agent-Radar.command"
+  ],
+  "bin": {
+    "agent-radar": "./bin/agent-radar.mjs",
+    "agent-usage-radar": "./bin/agent-radar.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "scan": "node ./bin/agent-radar.mjs scan",
+    "html": "node ./bin/agent-radar.mjs html",
+    "sync-prices": "node ./bin/agent-radar.mjs sync-prices",
+    "mcp": "node ./bin/agent-radar.mjs mcp"
+  },
+  "keywords": [
+    "ai-usage",
+    "token-tracker",
+    "codex",
+    "claude-code",
+    "antigravity",
+    "hermes",
+    "cursor",
+    "dreamina",
+    "minimax",
+    "mcp",
+    "finops"
+  ]
+}
