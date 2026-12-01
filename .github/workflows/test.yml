@@ -1,0 +1,21 @@
+name: Test Agent Usage Radar
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+      - run: npm test
+      - name: Verify macOS command line, dashboard and MCP on the clean runner
+        if: runner.os == 'macOS'
+        run: node test/mac-cli-smoke.mjs
