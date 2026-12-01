@@ -485,3 +485,90 @@ test('Hermes counts each billed task row once and reconciles a corrected complet
     assert.equal(corrected.callsCount, 2);
   } finally { db.close(); }
 }));
+
+function hermesResidualDatabase(root) {
+  fs.mkdirSync(path.join(root, '.hermes'));
+  const db = new DatabaseSync(path.join(root, '.hermes', 'state.db'));
+  db.exec(`CREATE TABLE sessions(id TEXT, model TEXT, api_call_count INTEGER, input_tokens INTEGER,
+    output_tokens INTEGER, cache_read_tokens INTEGER, cache_write_tokens INTEGER, reasoning_tokens INTEGER, actual_cost_usd REAL);
+    CREATE TABLE session_model_usage(session_id TEXT, model TEXT, billing_provider TEXT, api_call_count INTEGER,
+    input_tokens INTEGER, output_tokens INTEGER, cache_read_tokens INTEGER, cache_write_tokens INTEGER, reasoning_tokens INTEGER, actual_cost_usd REAL);
+    INSERT INTO sessions VALUES ('session-a','gpt-5.4',3,200,40,0,0,10,2);
+    INSERT INTO session_model_usage VALUES
+      ('session-a','gpt-5.4','provider-a',1,60,10,0,0,2,0.4),
+      ('session-a','gpt-5.4','provider-b',1,40,10,0,0,3,0.6);`);
+  return db;
+}
+
+test('Hermes restores a reliable recorded cost residual without also estimating those tokens', fixture(root => {
+  const db = hermesResidualDatabase(root);
+  const scan = () => scanHermes(envFor(root));
+  try {
+    const known = scan();
+    assert.equal(known.totalTokens, 240);
+    assert.equal(known.callsCount, 3);
+    assert.equal(known.reasoningTokens, 10);
+    assert.equal(known.directUsdCost, 2);
+    assert.equal(known.estUncachedInputTokens, 0);
+    assert.equal(known.estOutputTokens, 0);
+    const options = { dbPath: path.join(root, 'history.sqlite'), envIds: ['host'] };
+    assert.equal(reconcileToolHistory([known], options).records[0].directUsdCost, 2);
+    assert.equal(reconcileToolHistory([scan()], options).records[0].directUsdCost, 2);
+
+    for (const detailCost of [null, -1, 'invalid']) {
+      db.prepare("UPDATE session_model_usage SET actual_cost_usd=? WHERE billing_provider='provider-b'").run(detailCost);
+      const incomplete = scan();
+      assert.equal(incomplete.directUsdCost, 0.4);
+      assert.equal(incomplete.estUncachedInputTokens, 140);
+      assert.equal(incomplete.estOutputTokens, 30);
+      assert.equal(incomplete.callsCount, 3);
+    }
+    db.exec("UPDATE session_model_usage SET actual_cost_usd=0.6 WHERE billing_provider='provider-b'");
+    for (const sessionCost of [null, -1, 'invalid', 0.5]) {
+      db.prepare('UPDATE sessions SET actual_cost_usd=?').run(sessionCost);
+      const untrustedTotal = scan();
+      assert.equal(untrustedTotal.directUsdCost, 1);
+      assert.equal(untrustedTotal.estUncachedInputTokens, 100);
+      assert.equal(untrustedTotal.estOutputTokens, 20);
+      assert.equal(untrustedTotal.callsCount, 3);
+    }
+    db.exec('UPDATE sessions SET actual_cost_usd=1');
+    const zeroResidualCost = scan();
+    assert.equal(zeroResidualCost.directUsdCost, 1);
+    assert.equal(zeroResidualCost.estUncachedInputTokens, 0);
+    assert.equal(zeroResidualCost.estOutputTokens, 0);
+  } finally { db.close(); }
+}));
+
+test('Hermes preserves call, reasoning and recorded cost residuals without a token residual', fixture(root => {
+  const db = hermesResidualDatabase(root);
+  const scan = () => scanHermes(envFor(root));
+  try {
+    db.exec('UPDATE sessions SET input_tokens=100,output_tokens=20');
+    const residual = scan();
+    assert.equal(residual.totalTokens, 120);
+    assert.equal(residual.callsCount, 3);
+    assert.equal(residual.reasoningTokens, 10);
+    assert.equal(residual.directUsdCost, 2);
+    assert.equal(residual.sessionsCount, 1);
+
+    db.exec('UPDATE sessions SET actual_cost_usd=NULL,reasoning_tokens=5');
+    const callsOnly = scan();
+    assert.equal(callsOnly.callsCount, 3);
+    assert.equal(callsOnly.directUsdCost, 1);
+    assert.equal(callsOnly.unmeasuredCallCount, 1);
+
+    db.exec('UPDATE sessions SET api_call_count=2,reasoning_tokens=10');
+    const reasoningOnly = scan();
+    assert.equal(reasoningOnly.reasoningTokens, 10);
+    assert.equal(reasoningOnly.totalTokens, 120);
+    assert.equal(reasoningOnly.directUsdCost, 1);
+
+    db.exec('UPDATE sessions SET reasoning_tokens=5,actual_cost_usd=2');
+    const costOnly = scan();
+    assert.equal(costOnly.directUsdCost, 2);
+    assert.equal(costOnly.callsCount, 2);
+    assert.equal(costOnly.totalTokens, 120);
+    assert.equal(costOnly.estUncachedInputTokens, 0);
+  } finally { db.close(); }
+}));

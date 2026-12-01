@@ -2,16 +2,24 @@
 
 把 `agent-usage-radar-mac-mini.zip` 解压到 Mac mini 的本地工作目录，从压缩包里的 `agent-usage-radar` 目录开始。源码、测试和这份说明都在包里。Mac 版和 Windows 版共用 `bin/agent-radar.mjs` 入口及 Node.js 24 源码。
 
-## 2026-12-01 交接给 Antigravity
+## 2026-12-01 本机复验
+
+本轮以本地 Git 仓库为准。在 macOS 26.7.3 arm64、Node.js 24.22.3 上完成 74 项回归：73 通过、1 项 WSL Python 平台用例跳过、0 失败。真实账户试用有效，`test/mac-cli-smoke.mjs` 已通过扫描、JSON 合计与隐私校验、HTML 导出、回环仪表盘及 MCP 初始化和三个工具的列举。浏览器中已验证语言、币种、工具筛选和重新扫描。详细结果见 [本机验收记录](MAC_VALIDATION_2026-12-01.md)。
+
+补充回归复现并修复了 Hermes 的费用与纯调用残差漏计：仅当会话与所有明细费用均有效且没有负差时恢复已记录费用，缺失和矛盾费用继续保留未知口径。该修复没有改变 Codex 的统计口径。
+
+下面早先受限执行环境中的监听及许可初始化阻断已被本轮复验结果取代；正式付费激活和线上价格源发布仍未进行。
+
+## 2026-12-01 早先交接给 Antigravity
 
 已在 macOS 26.7.3 arm64 和 Node.js 24.22.3 上跑通社区扫描。Hermes 的四个 Token 分项、总量和会话数均与独立只读 SQL 对账一致。测试覆盖同一模型与供应商的多条计量、账本重复扫描和向下修正。豆包工作的 Mac SDK 日期、Antigravity IDE 的扩展目录、Cline 的 `execution_id` 都有合成回归用例。
 
-本次真机环境禁止监听回环端口，并且程序无法初始化当前账户的许可状态。社区扫描、许可拦截、离线 HTML 渲染和进程内仪表盘刷新均已验证。交互式浏览器、实际许可下的导出及 MCP 请在普通 Mac 终端复验。部分 Codex 日志触及扫描上限，索引汇总列在 `unsplitTokens`。Cline 的 SQLite 若不能取得只读快照会显示来源告警。
+早先受限执行环境禁止监听回环端口，并且程序无法初始化当前账户的许可状态。当时完成了社区扫描、许可拦截、离线 HTML 渲染和进程内仪表盘刷新；交互式浏览器、实际许可下的导出及 MCP 已在上方本轮复验中完成。部分 Codex 日志触及扫描上限，索引汇总列在 `unsplitTokens`。Cline 的 SQLite 若不能取得只读快照会显示来源告警。
 
 1. 在仓库根目录用 Node.js 24+ 运行 `npm test`。Mac 跳过仅适用于 Windows/Linux 的 WSL Python 用例。
 2. 运行 `./Agent-Radar.command status` 和 `./Agent-Radar.command scan`。
 3. 账户已有有效试用或许可时，用 Node.js 24+ 运行 `node test/mac-cli-smoke.mjs`。脚本核对 JSON 各层合计、HTML、回环页和 MCP 的三个工具。它使用临时报告目录，沿用当前账户许可。
-4. 双击 `Agent-Radar.command`，检查浏览器中显示的工具及刷新后的数据。默认刷新间隔为一分钟。无有效许可时启动器显示社区扫描。
+4. 双击 `Agent-Radar.command`，检查浏览器中显示的工具及重新扫描后的数据。手动重新扫描的最短间隔为一分钟。无有效许可时启动器显示社区扫描。
 5. GitHub Actions 在 macOS、Linux 和 Windows 上运行回归，macOS 作业也执行上述 CLI 冒烟测试。项目无需 npm 依赖。
 
 ## 已写好的 macOS 支持

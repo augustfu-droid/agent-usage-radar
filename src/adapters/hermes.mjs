@@ -17,6 +17,7 @@ import { createToolAccumulator } from './_base.mjs';
 import { withSafeSqlite, tableExists, boundedRows } from '../utils/sqlite-safe.mjs';
 
 const anonymousIdentity = value => value == null ? null : crypto.createHash('sha256').update(String(value), 'utf8').digest('hex');
+const validRecordedCost = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
 
 export const HERMES_PROJECTION = Object.freeze({
   session_model_usage: `SELECT session_id, model, billing_provider, api_call_count,
@@ -58,7 +59,7 @@ export function scanHermes(env, { nativeExecutor } = {}) {
         const isFirstForSession = !smuSumBySession.has(sessionId);
         let agg = smuSumBySession.get(sessionId);
         if (!agg) {
-          agg = { calls: 0, inTok: 0, outTok: 0, cr: 0, cw: 0, rsn: 0, rowsPerModelProvider: new Map() };
+          agg = { calls: 0, inTok: 0, outTok: 0, cr: 0, cw: 0, rsn: 0, recordedCost: 0, costsKnown: true, rowsPerModelProvider: new Map() };
           smuSumBySession.set(sessionId, agg);
         }
 
@@ -75,6 +76,9 @@ export function scanHermes(env, { nativeExecutor } = {}) {
         agg.cr += cr;
         agg.cw += cw;
         agg.rsn += rsn;
+        if (validRecordedCost(r.actual_cost_usd)) agg.recordedCost += r.actual_cost_usd;
+        else agg.costsKnown = false;
+        if (!validRecordedCost(agg.recordedCost)) agg.costsKnown = false;
 
         // Newer schemas split one model/provider pair by task and billing context.
         // History replaces a complete session atomically. Keep every projected row
@@ -138,12 +142,16 @@ export function scanHermes(env, { nativeExecutor } = {}) {
           const dOut = rawOut;
           const dRsn = Math.max(0, Number(s.reasoning_tokens || 0) - smu.rsn);
           const dCalls = Math.max(0, Number(s.api_call_count || 0) - smu.calls);
-          if (dIn + dCr + dCw + dOut > 0) {
+          // Only a fully measured, consistent cost sum proves the residual cost.
+          // Keep unknown costs null so missing detail cannot become a free usage record.
+          const dCost = smu.costsKnown && validRecordedCost(s.actual_cost_usd) && s.actual_cost_usd >= smu.recordedCost
+            ? s.actual_cost_usd - smu.recordedCost : null;
+          if (dIn + dCr + dCw + dOut > 0 || dRsn > 0 || dCalls > 0 || dCost > 0) {
             residualSessions += 1;
             acc.addUsage({
               sourceId: sessionId,
-            observationId: 'residual',
-            model: s.model || 'unknown',
+              observationId: 'residual',
+              model: s.model || 'unknown',
               day: null,
               sessions: 0,
               calls: dCalls,
@@ -152,6 +160,7 @@ export function scanHermes(env, { nativeExecutor } = {}) {
               cacheWrite: dCw,
               output: dOut,
               reasoning: dRsn,
+              usdCost: dCost,
             });
           }
         }
