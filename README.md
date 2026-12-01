@@ -18,7 +18,7 @@ node bin/agent-radar.mjs mcp
 
 用 `scan --no-wsl` 仅扫描本机。WSL 默认读取每个可访问发行版的默认账户。WSL 中的 Hermes 使用发行版内的 Python 3 标准库执行只读 SQLite 查询。缺少该运行时会显示来源告警。仪表盘绑定本机回环地址。离线 HTML 可直接打开，导出 JSON 可用于本地分析。
 
-`scan` 和 `sync-prices` 在社区模式可用。历史累计、导出、仪表盘和 MCP 需要有效试用或签名许可。试用按本机用户状态计算，到期后仍可运行 `scan`。加入发行方公钥并上线签名回执服务后，状态页才会显示正式激活可用。当前构建已通过隔离环境中的签名许可测试。
+`scan` 和 `sync-prices` 在社区模式可用。历史累计、导出、仪表盘和 MCP 需要有效试用或签名许可。试用按本机用户状态计算，到期后仍可运行 `scan`。`v1.0.1` 已内置 Kestrel DevTools 发行方 Ed25519 公钥并支持 Creem 在线回执与离线 `AR1.*` 签名许可激活（详见 https://kestreldevtools.site/radar.html ）。
 
 ## 用量和金额
 
@@ -28,6 +28,6 @@ node bin/agent-radar.mjs mcp
 - 日金额由已发生日期的分模型用量计算。MCP 使用 UTC 日期。存在来源、日期或价格缺口时，预算结果会保留未知状态。
 - 试用及 Pro 的历史账本按可识别来源保留已观测用量。没有稳定身份的来源仅计入当前扫描。旧版差额或 MAX 账本留作历史记录，未验证余额排除在新统计外。
 
-日常扫描使用本地价格目录。需要更新时运行 `node bin/agent-radar.mjs sync-prices [HTTPS-URL]`。远程目录需要升级到 schema 2，并通过版本、单位、价格依据和数值校验。同步失败时继续使用有效的本地目录。默认服务当前仍提供 schema 1。发布兼容价表时，以 `src/pricing/default-prices.json` 为可校验的 schema 2 基线。相同修订号应提供相同内容，修改内容时递增修订号。
+日常扫描使用本地价格目录。需要更新时运行 `npx agent-usage-radar sync-prices`（或 `node bin/agent-radar.mjs sync-prices [HTTPS-URL]`）。远程默认服务 `https://kestreldevtools.site/api/model-prices.json` 提供经过版本、单位、价格依据和数值校验的 schema 2 价表；同步失败时继续使用有效的本地目录。相同修订号应提供相同内容，修改内容时递增修订号。
 
 报表公开结构仅保留用量数字、公共模型标识和固定提示。原始会话内容、路径、账户标识和许可签名留在各自的本地来源。

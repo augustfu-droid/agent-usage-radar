@@ -1,7 +1,15 @@
 {
   "name": "agent-usage-radar",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Local-first Zero-PII universal AI agent, IDE, CLI, and AIGC multimedia token & credit usage radar across Host + WSL.",
+  "homepage": "https://kestreldevtools.site/radar.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/augustfu-droid/agent-usage-radar.git"
+  },
+  "bugs": {
+    "url": "https://github.com/augustfu-droid/agent-usage-radar/issues"
+  },
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -14,8 +22,8 @@
     "Agent-Radar.command"
   ],
   "bin": {
-    "agent-radar": "./bin/agent-radar.mjs",
-    "agent-usage-radar": "./bin/agent-radar.mjs"
+    "agent-radar": "bin/agent-radar.mjs",
+    "agent-usage-radar": "bin/agent-radar.mjs"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",

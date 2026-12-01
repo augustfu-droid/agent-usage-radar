@@ -12,9 +12,13 @@ import { DatabaseSync } from 'node:sqlite';
 export const TRIAL_DAYS = 14;
 export const BUYOUT_CHECKOUT_GLOBAL = 'https://kestreldevtools.site/radar.html#buy';
 export const DEFAULT_LICENSE_API = 'https://creem-license-proxy.kestrel-devtools.workers.dev';
-// Intentionally unavailable until an authenticated publisher key is supplied in a release.
+// Official Kestrel DevTools Ed25519 release public key (SPKI PEM).
 // Environment variables and license.json are never trust roots.
-export const BUILTIN_PUBLIC_KEY_PEM = '';
+export const BUILTIN_PUBLIC_KEY_PEM = [
+  '-----BEGIN PUBLIC KEY-----',
+  'MCowBQYDK2VwAyEAn9klT9YJU9PiAoBYtx4Z2dKfnkTB5qfeWvx1pGtmknw=',
+  '-----END PUBLIC KEY-----',
+].join('\n');
 export const LICENSE_PRODUCT = 'agent-usage-radar';
 export const LICENSE_ISSUER = 'kestrel-devtools';
 const DAY_MS = 86400_000;
