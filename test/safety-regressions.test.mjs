@@ -90,7 +90,7 @@ test('ordinary concurrent first-run processes share one trial and salt', async (
   } finally { f.cleanup(); }
 });
 
-test('isolated signed grant activates and reloads; real release trust remains unavailable', async () => {
+test('isolated signed grant activates and reloads; release public key rejects unrelated issuer keys', async () => {
   const f = fixture(), keys = issuer();
   try {
     const token = keys.sign();
@@ -98,8 +98,9 @@ test('isolated signed grant activates and reloads; real release trust remains un
     assert.equal(verifyOfflineSignedToken(token, keys.publicKey, { nowMs: NOW }).valid, true);
     assert.equal((await m.activate(token)).tier, 'pro_licensed');
     assert.equal(m.getStatus(NOW + DAY).active, true);
-    assert.equal(BUILTIN_PUBLIC_KEY_PEM, '');
-    assert.equal(verifyOfflineSignedToken(token).code, 'LICENSE_TRUST_UNAVAILABLE');
+    assert.equal(crypto.createPublicKey(BUILTIN_PUBLIC_KEY_PEM).asymmetricKeyType, 'ed25519');
+    assert.equal(verifyOfflineSignedToken(token).code, 'LICENSE_INVALID');
+    assert.equal(verifyOfflineSignedToken(token, '').code, 'LICENSE_TRUST_UNAVAILABLE');
     const dated = keys.sign({ tier: 'pro', exp: new Date(NOW + DAY).toISOString() });
     assert.equal(verifyOfflineSignedToken(dated, keys.publicKey, { nowMs: NOW + DAY }).code, 'LICENSE_EXPIRED');
   } finally { f.cleanup(); }

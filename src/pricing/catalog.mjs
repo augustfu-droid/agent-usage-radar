@@ -193,7 +193,7 @@ export function loadPricingCatalog() {
 
 export async function syncPricingCatalog(url = process.env.AGENT_RADAR_PRICE_URL || DEFAULT_PRICE_FEED_URL) {
   if (!publicUrl(url)) throw new Error('Invalid HTTPS pricing feed URL');
-  const res = await fetch(url, { headers: { 'User-Agent': 'agent-usage-radar/1.0.0' }, redirect: 'error', signal: AbortSignal.timeout(12000) });
+  const res = await fetch(url, { headers: { 'User-Agent': 'agent-usage-radar/1.0.1' }, redirect: 'error', signal: AbortSignal.timeout(12000) });
   if (!res.ok) throw new Error('Price feed request failed');
   let body;
   try { body = await readPriceFeed(res); } catch { throw new Error('Invalid pricing feed JSON; keeping last valid catalog'); }
