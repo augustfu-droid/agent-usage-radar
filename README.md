@@ -1,33 +1,123 @@
 # Agent Usage Radar
 
-本地 AI 工具用量统计。使用 Node.js 24 原生模块读取 Windows、本机 Linux/macOS 和 Windows 下 WSL 的用量来源，无需安装 npm 依赖。支持的工具按本机探测结果显示。
+**Zero-dependency local AI agent token & AIGC credit auditor across macOS, Windows, Linux & WSL2.**
 
-## 运行
+[![npm version](https://img.shields.io/npm/v/agent-usage-radar?color=14B8A6&style=flat-square)](https://www.npmjs.com/package/agent-usage-radar)
+[![Node >=24](https://img.shields.io/badge/node-%3E%3D24%20(node%3Asqlite)-38BDF8?style=flat-square)](https://nodejs.org/)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-22C55E?style=flat-square)](./package.json)
+[![Tests](https://img.shields.io/badge/tests-74%2F74%20passing-22C55E?style=flat-square)](./test)
+[![License: MIT](https://img.shields.io/badge/license-MIT%20Core-F59E0B?style=flat-square)](./package.json)
+[![Live Benchmark](https://img.shields.io/badge/benchmark-%26%20pricing-0EA5E9?style=flat-square)](https://kestreldevtools.site/radar.html)
 
-```sh
+[![Agent Usage Radar — Local AI Agent Token & AIGC Credit Auditor](https://kestreldevtools.site/media/agent-radar-promo-banner.png)](https://kestreldevtools.site/radar.html)
+
+> **100% local read-only · Zero telemetry · Zero PII · Pure Node.js 24 (`node:sqlite`)**
+> Audits **28+ local AI coding agents, IDEs, gateways & AIGC studios** — OpenAI Codex, Claude Code, Google Antigravity, Nous Hermes (Host & WSL2), Cursor, Cline/Roo, WorkBuddy, Dreamina/Jimeng, Volcengine Ark, MiniMax, Kimi, Trae, and more.
+
+---
+
+## Quick Start (1 Command, Zero Install)
+
+```bash
+# 1. Forever-free MIT CLI usage summary (Host + WSL2)
+npx agent-usage-radar scan
+
+# 2. Launch local loopback GUI (127.0.0.1, bilingual EN/ZH, $/¥ toggle)
+npx agent-usage-radar ui
+
+# 3. Export offline single-file HTML dashboard or Zero-PII JSON
+npx agent-usage-radar html --out radar-report.html
+npx agent-usage-radar json --out radar-report.json
+
+# 4. Sync daily Schema 2 first-party pricing catalog
+npx agent-usage-radar sync-prices
+
+# 5. Run built-in stdio MCP server so agents can check their own spend & daily budget
+npx agent-usage-radar mcp
+```
+
+- **No WSL scan?** Run `npx agent-usage-radar scan --no-wsl`.
+- **Desktop launchers included**: double-click `Agent-Radar.command` on macOS or `Agent-Radar-UI.cmd` on Windows.
+
+---
+
+## Why Engineers Switch from Naive Trackers
+
+| Capability | **Agent Usage Radar** | `ccusage` | `tokscale` | `splitrail` |
+| :--- | :---: | :---: | :---: | :---: |
+| **Multi-Agent Coverage (Codex, Claude, Antigravity, Hermes, Cursor, Cline/Roo)** | **28+ tools** | ~5 | ~6 | Limited |
+| **Strict Inclusive vs. Disjoint Cache Math** *(fixes Codex double-counting)* | **Yes** | Partial | Partial | No |
+| **Lock-Free Host + WSL2 SQLite WAL Reads** *(no `SQLITE_BUSY` / file copying)* | **Yes** | No | No | Partial |
+| **Identity-Keyed History Ledger** *(survives rolling JSONL log rotation)* | **Yes** | No | No | Partial |
+| **Honest Unsplit & Unknown-SKU Boundaries** *(zero fabricated ratios/rates)* | **Yes** | No | No | No |
+| **Separate AIGC Multimedia Credit Ledger** *(Dreamina / Hailuo / WorkBuddy)* | **Yes** | No | No | No |
+| **Built-in Zero-Dep Stdio MCP Server** | **Yes** | No | No | No |
+| **Effective-Dated Schema 2 Live Price Feed** | **Daily** | No | Manual | No |
+
+### Accounting Guarantees
+- **No cache double-counting**: OpenAI Codex's `input_tokens` *includes* `cached_input_tokens`, whereas Anthropic/Antigravity/Hermes report cache reads as a separate disjoint bucket. Each adapter normalizes exact token buckets before summation.
+- **No fabricated splits or guessed prices**: Pruned aggregate-only threads remain explicitly `unsplit`; models without verified first-party rates or expired promotional tiers remain `unpriced` instead of silently estimating `$0` or guessing.
+- **Zero-PII public projection**: Raw prompts, user paths, machine hostnames, account IDs, and license signatures never leave their local sources and are stripped from all exported JSON/HTML reports.
+- **Verified across platforms**: `74/74` automated regression tests covering live WAL writers, partial/full log rotation, clock rollback, macOS/Windows/WSL2 discovery, and Schema 2 price validation.
+
+---
+
+## Built-in Stdio MCP Server
+
+Add to Claude Code, Cursor, Windsurf, or any MCP client so your agents can audit their own daily spend (`get_ai_usage_summary`, `get_model_cost_breakdown`, `check_daily_token_budget`):
+
+```json
+{
+  "mcpServers": {
+    "agent-usage-radar": {
+      "command": "npx",
+      "args": ["-y", "agent-usage-radar", "mcp"]
+    }
+  }
+}
+```
+
+---
+
+## Community (MIT) vs. Pro Perpetual Buyout
+
+- **Community CLI — Free Forever (MIT)**: `scan` & `sync-prices` work indefinitely with zero account or telemetry.
+- **Pro Features — 14-Day Free Trial (auto-enabled on first run, no credit card)**: Interactive local loopback GUI (`ui`), offline HTML dashboard (`html`), Zero-PII JSON export (`json`), persistent SQLite rotation history ledger, and built-in stdio MCP server (`mcp`). After 14 days, it cleanly downgrades to Community CLI with all data preserved.
+- **Early-Bird Perpetual Buyout — `$14.90` one-time** *(reg. `$19`, 3 devices, Ed25519 online receipt + offline `AR1.*` support)*:
+  - [**Product Overview & Live Benchmark**](https://kestreldevtools.site/radar.html)
+  - [**Buy Pro Perpetual License ($14.90 · Creem)**](https://www.creem.io/product/prod_4WGfr9iaXR585zlZrOtHfk)
+  - Activate in terminal: `npx agent-usage-radar activate <your-license-key>`
+
+---
+
+## Development & Tests
+
+```bash
 npm test
 node bin/agent-radar.mjs scan
 node bin/agent-radar.mjs status
-node bin/agent-radar.mjs json --out radar-report.json
-node bin/agent-radar.mjs html --out radar-report.html
-node bin/agent-radar.mjs ui --no-open
-node bin/agent-radar.mjs mcp
 ```
 
-在 Mac 上，双击 `Agent-Radar.command` 可启动本地仪表盘。试用或许可不可用时，启动器会改为显示社区扫描。终端也可执行 `./Agent-Radar.command scan`。启动器会检查 Node.js 版本，支持当前 PATH、Homebrew 和本机已安装的 Codex 配套运行时。
+<details>
+<summary><strong>中文说明 / Chinese Documentation</strong></summary>
 
-用 `scan --no-wsl` 仅扫描本机。WSL 默认读取每个可访问发行版的默认账户。WSL 中的 Hermes 使用发行版内的 Python 3 标准库执行只读 SQLite 查询。缺少该运行时会显示来源告警。仪表盘绑定本机回环地址。离线 HTML 可直接打开，导出 JSON 可用于本地分析。
+本地 AI 工具用量统计。使用 Node.js 24 原生模块（`node:sqlite`）读取 Windows、macOS、Linux 和 Windows 下 WSL 的用量来源，零 npm 外部依赖、100% 本地只读、零遥测。
 
-`scan` 和 `sync-prices` 在社区模式可用。历史累计、导出、仪表盘和 MCP 需要有效试用或签名许可。试用按本机用户状态计算，到期后仍可运行 `scan`。`v1.0.1` 已内置 Kestrel DevTools 发行方 Ed25519 公钥并支持 Creem 在线回执与离线 `AR1.*` 签名许可激活（详见 https://kestreldevtools.site/radar.html ）。
+### 常用命令
 
-## 用量和金额
+```sh
+npm test
+npx agent-usage-radar scan
+npx agent-usage-radar ui
+npx agent-usage-radar html --out radar-report.html
+npx agent-usage-radar json --out radar-report.json
+npx agent-usage-radar sync-prices
+npx agent-usage-radar mcp
+```
 
-- 总 Token 包含未缓存输入、缓存读入、缓存写入、输出，以及来源只提供总数时的未拆分 Token。推理 Token 单列。缓存命中率按拆分输入的缓存读入占比计算。
-- 金额分别显示来源日志记录值、价格目录估值及未计价用量。价格目录使用带日期的公开参考费率和兑换假设。历史按本次加载的目录和扫描日期估值。已公布的接续费率按 UTC 日期切换。到期后缺少适用费率的用量仍单列。来源缺少有效价格、用量拆分或货币单位时，相关用量留在未计价项。
-- Dreamina 显示日志可辨认的积分，缺值单独计数。WorkBuddy 在积分单位可确认前只显示活动。不同工具的积分分列。应用安装或任务活动与用量统计分开显示。
-- 日金额由已发生日期的分模型用量计算。MCP 使用 UTC 日期。存在来源、日期或价格缺口时，预算结果会保留未知状态。
-- 试用及 Pro 的历史账本按可识别来源保留已观测用量。没有稳定身份的来源仅计入当前扫描。旧版差额或 MAX 账本留作历史记录，未验证余额排除在新统计外。
+- 在 macOS 上，双击 `Agent-Radar.command` 可直接启动本地仪表盘；Windows 上可双击 `Agent-Radar-UI.cmd`。
+- 用 `scan --no-wsl` 仅扫描本机。WSL 默认读取每个可访问发行版的默认账户，WSL 中的 Hermes 使用发行版内的 Python 3 标准库执行只读 SQLite 查询。
+- `scan` 和 `sync-prices` 在社区模式永久免费；历史累计、导出、仪表盘和 MCP 首次运行自动开启 14 天全功能免费试用，到期后自动降级为社区扫描且不丢失数据。`v1.0.1` 已内置 Kestrel DevTools 发行方 Ed25519 公钥，支持 Creem 在线回执与离线 `AR1.*` 签名许可激活（详见 https://kestreldevtools.site/radar.html ）。
+- **严格口径与零虚估**：总 Token 区分未缓存输入、缓存读入、缓存写入、输出及未拆分项（推理 Token 单列）；已公布的接续费率按 UTC 日期切换（默认价格源 `https://kestreldevtools.site/api/model-prices.json` 提供 Schema 2 每日同步价表）；来源缺少有效官方单价或拆分时诚实留白；即梦 Dreamina 等 AIGC 积分按工具独立计量，不混入 LLM Token 金额。
 
-日常扫描使用本地价格目录。需要更新时运行 `npx agent-usage-radar sync-prices`（或 `node bin/agent-radar.mjs sync-prices [HTTPS-URL]`）。远程默认服务 `https://kestreldevtools.site/api/model-prices.json` 提供经过版本、单位、价格依据和数值校验的 schema 2 价表；同步失败时继续使用有效的本地目录。相同修订号应提供相同内容，修改内容时递增修订号。
-
-报表公开结构仅保留用量数字、公共模型标识和固定提示。原始会话内容、路径、账户标识和许可签名留在各自的本地来源。
+</details>
