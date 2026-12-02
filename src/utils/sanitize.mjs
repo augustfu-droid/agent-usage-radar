@@ -135,6 +135,9 @@ export function projectPublicReport(input = {}) {
   const r = input && typeof input === 'object' ? input : {}, s = r.summary || {}, pc = r.pricingCatalog || {};
   const output = {
     schemaVersion: 2, generatedAt: stamp(r.generatedAt), ...numbers(r, ['durationMs']),
+    ...(r.dateRange && (stamp(r.dateRange.from) || stamp(r.dateRange.to))
+      ? { dateRange: { from: stamp(r.dateRange.from), to: stamp(r.dateRange.to) } }
+      : {}),
     pricingCatalog: { updatedAt: stamp(pc.updatedAt), asOf: stamp(pc.asOf), ...numbers(pc, ['usdToCny','modelCount','revision']),
       sourceType: ['embedded','cached-live'].includes(pc.sourceType) ? pc.sourceType : 'unknown' },
     license: publicLicenseStatus(r.license),
@@ -144,6 +147,9 @@ export function projectPublicReport(input = {}) {
     tools: array(r.tools).map((t) => ({ ...record(t), models: array(t?.models).map(record) })),
     models: array(r.models).map(record), vendors: array(r.vendors).map(record),
     dailySeries: array(r.dailySeries).map((d) => ({ ...record(d), day: stamp(d?.day) })),
+    ...(Array.isArray(r.dailyBreakdown)
+      ? { dailyBreakdown: r.dailyBreakdown.map((d) => ({ ...record(d), day: stamp(d?.day) })) }
+      : {}),
     ledgerStatus: r.ledgerStatus ? { ...numbers(r.ledgerStatus, ['ledgerRows','importedEvents','legacyRows']),
       ...texts(r.ledgerStatus, ['mode']), coverage: historyCoverage(r.ledgerStatus.coverage),
       historyTotals: numbers(r.ledgerStatus.historyTotals, [...METRICS, 'rotatedAwayTokens','retainedSources']) } : null,

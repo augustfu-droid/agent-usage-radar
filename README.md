@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/agent-usage-radar?color=14B8A6&style=flat-square)](https://www.npmjs.com/package/agent-usage-radar)
 [![Node >=24](https://img.shields.io/badge/node-%3E%3D24%20(node%3Asqlite)-38BDF8?style=flat-square)](https://nodejs.org/)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-22C55E?style=flat-square)](./package.json)
-[![Tests](https://img.shields.io/badge/tests-74%2F74%20passing-22C55E?style=flat-square)](./test)
+[![Tests](https://img.shields.io/badge/tests-78%2F78%20passing-22C55E?style=flat-square)](./test)
 [![License: MIT](https://img.shields.io/badge/license-MIT%20Core-F59E0B?style=flat-square)](./package.json)
 [![Live Benchmark](https://img.shields.io/badge/benchmark-%26%20pricing-0EA5E9?style=flat-square)](https://kestreldevtools.site/radar.html)
 
@@ -22,12 +22,15 @@
 # 1. Forever-free MIT CLI usage summary (Host + WSL2)
 npx agent-usage-radar scan
 
-# 2. Launch local loopback GUI (127.0.0.1, bilingual EN/ZH, $/¥ toggle)
+# Filter any scan/export by date range (ISO YYYY-MM-DD, UTC)
+npx agent-usage-radar scan --from 2026-11-01 --to 2026-11-30
+
+# 2. Launch local loopback GUI (127.0.0.1, date-range picker, bilingual EN/ZH, $/¥ toggle)
 npx agent-usage-radar ui
 
 # 3. Export offline single-file HTML dashboard or Zero-PII JSON
-npx agent-usage-radar html --out radar-report.html
-npx agent-usage-radar json --out radar-report.json
+npx agent-usage-radar html --out radar-report.html --from 2026-11-01 --to 2026-11-30
+npx agent-usage-radar json --out radar-report.json --from 2026-11-01 --to 2026-11-30
 
 # 4. Sync daily Schema 2 first-party pricing catalog
 npx agent-usage-radar sync-prices
@@ -58,7 +61,7 @@ npx agent-usage-radar mcp
 - **No cache double-counting**: OpenAI Codex's `input_tokens` *includes* `cached_input_tokens`, whereas Anthropic/Antigravity/Hermes report cache reads as a separate disjoint bucket. Each adapter normalizes exact token buckets before summation.
 - **No fabricated splits or guessed prices**: Pruned aggregate-only threads remain explicitly `unsplit`; models without verified first-party rates or expired promotional tiers remain `unpriced` instead of silently estimating `$0` or guessing.
 - **Zero-PII public projection**: Raw prompts, user paths, machine hostnames, account IDs, and license signatures never leave their local sources and are stripped from all exported JSON/HTML reports.
-- **Verified across platforms**: `74/74` automated regression tests covering live WAL writers, partial/full log rotation, clock rollback, macOS/Windows/WSL2 discovery, and Schema 2 price validation.
+- **Verified across platforms**: `78/78` automated regression tests covering live WAL writers, date-range filtering, partial/full log rotation, clock rollback, macOS/Windows/WSL2 discovery, and Schema 2 price validation.
 
 ---
 

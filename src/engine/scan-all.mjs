@@ -34,6 +34,86 @@ const round = (value, digits) => Number(value.toFixed(digits));
 const total = (items, key) => items.reduce((sum, item) => sum + (item[key] ?? 0), 0);
 const tokenTotal = (item) => tokenFields.reduce((sum, key) => sum + (item[key] ?? 0), 0);
 const isCreditTool = (tool) => tool.precision === 'logged_credits' || tool.precision === 'exact_credits';
+const bucketNumericFields = [
+  ...usageFields, 'creditsUsed',
+  'estUncachedInputTokens', 'estCacheReadTokens', 'estCacheWriteTokens', 'estOutputTokens', 'estUnsplitTokens',
+  'directUsdCost', 'directCostCount', 'unknownCostCount', 'unknownCreditCount', 'estCredits', 'unmeasuredCallCount',
+];
+
+export function validateDateRange(range) {
+  if (!range || (!range.from && !range.to)) return null;
+  const check = (value) => {
+    if (value === undefined || value === null || value === '') return null;
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      throw Object.assign(new Error('INVALID_DATE_RANGE'), { code: 'INVALID_DATE_RANGE' });
+    }
+    const parsed = new Date(`${value}T00:00:00Z`);
+    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+      throw Object.assign(new Error('INVALID_DATE_RANGE'), { code: 'INVALID_DATE_RANGE' });
+    }
+    return value;
+  };
+  const from = check(range.from);
+  const to = check(range.to);
+  if (from && to && from > to) {
+    throw Object.assign(new Error('INVALID_DATE_RANGE'), { code: 'INVALID_DATE_RANGE' });
+  }
+  return from || to ? { from, to } : null;
+}
+
+function hasToolUndatedUsage(tool) {
+  const days = tool.days ?? [];
+  const modelTotals = {};
+  for (const field of ['callsCount', 'tasksCount', 'directUsdCost', 'unmeasuredCallCount', 'creditsUsed', 'unknownCreditCount', ...tokenFields]) {
+    modelTotals[field] = total(tool.models ?? [], field);
+  }
+  const dayModels = days.flatMap((d) => d.models ?? []);
+  return ['callsCount', 'tasksCount', 'directUsdCost', 'unmeasuredCallCount', 'creditsUsed'].some(
+    (field) => modelTotals[field] - total(dayModels, field) > 1e-8,
+  ) || tokenTotal(modelTotals) !== tokenTotal(Object.fromEntries(tokenFields.map((f) => [f, total(dayModels, f)])))
+    || modelTotals.unknownCreditCount > total(dayModels, 'unknownCreditCount');
+}
+
+export function filterRecordsByDateRange(records, dateRange) {
+  const validRange = validateDateRange(dateRange);
+  if (!validRange) return { records, excludedUndated: false };
+  const { from, to } = validRange;
+  let excludedUndated = false;
+  const filtered = [];
+
+  for (const tool of records) {
+    if (hasToolUndatedUsage(tool)) excludedUndated = true;
+    const matchingDays = (tool.days ?? []).filter((d) => (!from || d.day >= from) && (!to || d.day <= to));
+    if (!matchingDays.length) continue;
+
+    const modelMap = new Map();
+    const totals = Object.fromEntries(bucketNumericFields.map((k) => [k, 0]));
+    for (const day of matchingDays) {
+      for (const m of day.models ?? []) {
+        let entry = modelMap.get(m.rawModel);
+        if (!entry) {
+          entry = { rawModel: m.rawModel, ...Object.fromEntries(bucketNumericFields.map((k) => [k, 0])) };
+          modelMap.set(m.rawModel, entry);
+        }
+        for (const k of bucketNumericFields) {
+          const val = m[k] ?? 0;
+          entry[k] += val;
+          totals[k] += val;
+        }
+      }
+    }
+    const models = [...modelMap.values()];
+    if (!models.length) continue;
+    filtered.push({
+      ...tool,
+      ...totals,
+      totalTokens: tokenTotal(totals),
+      models,
+      days: matchingDays,
+    });
+  }
+  return { records: filtered, excludedUndated };
+}
 
 function priceModel(model, tool, catalog, asOf) {
   const directCostCount = model.directCostCount ?? 0;
@@ -159,17 +239,20 @@ function formatGroup({ credits, tools, matchKinds, pricingStatuses, ...group }, 
   };
 }
 
-export function aggregateRecords(records, catalog, asOf = catalog.updatedAt) {
+export function aggregateRecords(records, catalog, asOf = catalog.updatedAt, dateRange = null) {
+  const validRange = validateDateRange(dateRange);
+  const { records: scopedRecords, excludedUndated } = filterRecordsByDateRange(records, validRange);
   const usdToCny = catalog.usdToCny;
   const modelGroups = new Map();
   const vendorGroups = new Map();
   const dayGroups = new Map();
+  const dailyBreakdown = [];
   const allCredits = new Map();
   const totals = [];
   const tools = [];
-  let hasUndatedUsage = false;
+  let hasUndatedUsage = excludedUndated;
 
-  for (const tool of records) {
+  for (const tool of scopedRecords) {
     const models = tool.models.map((model) => priceModel(model, tool, catalog, asOf));
     const metrics = sumModels(models);
     const credits = new Map();
@@ -212,6 +295,57 @@ export function aggregateRecords(records, catalog, asOf = catalog.updatedAt) {
         const priced = priceModel(model, tool, catalog, asOf);
         addToGroup(group, tool, priced);
         addToGroup(dated, tool, priced);
+
+        const rowCreditsMap = new Map();
+        addCredit(rowCreditsMap, tool, priced);
+        const rowCredits = [...rowCreditsMap.values()];
+        const costs = usdFields(priced, usdToCny);
+        const coverage = costCoverage(
+          priced,
+          priced.pricedCredits ?? 0,
+          (priced.unpricedCredits ?? 0) > 0 || (priced.unknownCreditCount ?? 0) > 0,
+        );
+        dailyBreakdown.push({
+          day: day.day,
+          toolId: tool.toolId,
+          toolName: tool.toolName,
+          envId: tool.envId,
+          category: tool.category,
+          precision: tool.precision,
+          ...(tool.creditUnitLabel ? { creditUnitLabel: tool.creditUnitLabel } : {}),
+          rawModel: priced.rawModel,
+          matchedId: priced.matchedId ?? priced.rawModel,
+          matchedLabel: priced.matchedLabel ?? priced.rawModel,
+          vendor: priced.vendor,
+          sessionsCount: priced.sessionsCount ?? 0,
+          callsCount: priced.callsCount ?? 0,
+          tasksCount: priced.tasksCount ?? 0,
+          uncachedInputTokens: priced.uncachedInputTokens ?? 0,
+          cacheReadTokens: priced.cacheReadTokens ?? 0,
+          cacheWriteTokens: priced.cacheWriteTokens ?? 0,
+          outputTokens: priced.outputTokens ?? 0,
+          unsplitTokens: priced.unsplitTokens ?? 0,
+          totalTokens: priced.totalTokens ?? 0,
+          creditsUsed: priced.creditsUsed ?? 0,
+          unpricedCredits: priced.unpricedCredits ?? 0,
+          pricedCredits: priced.pricedCredits ?? 0,
+          unknownCreditCount: priced.unknownCreditCount ?? 0,
+          recordedUsd: costs.recordedUsd,
+          estimatedUsd: costs.estimatedUsd,
+          actualUsd: costs.actualUsd,
+          actualCny: costs.actualCny,
+          cacheSavedUsd: costs.cacheSavedUsd,
+          cacheSavedCny: costs.cacheSavedCny,
+          uncachedBaselineUsd: costs.uncachedBaselineUsd,
+          unpricedTokens: priced.unpricedTokens ?? 0,
+          pricedTokens: priced.pricedTokens ?? 0,
+          unpricedActivityCount: priced.unpricedActivityCount ?? 0,
+          directCostCount: priced.directCostCount ?? 0,
+          costCoverage: coverage,
+          ...(priced.matchKind ? { matchKinds: [priced.matchKind] } : {}),
+          ...(priced.pricingStatus ? { pricingStatuses: [priced.pricingStatus] } : {}),
+          ...(rowCredits.length ? creditBreakdown(rowCredits) : {}),
+        });
       }
     }
     const datedCredits = dated.credits.get(tool.toolId);
@@ -229,6 +363,7 @@ export function aggregateRecords(records, catalog, asOf = catalog.updatedAt) {
   const modelRollup = [...modelGroups.values()].map((item) => formatGroup(item, usdToCny));
   const inputTokens = metrics.uncachedInputTokens + metrics.cacheReadTokens + metrics.cacheWriteTokens;
   return {
+    ...(validRange ? { dateRange: validRange } : {}),
     tools: tools.sort((a, b) => b.totalTokens - a.totalTokens || b.tasksCount - a.tasksCount || b.callsCount - a.callsCount),
     models: modelRollup.sort((a, b) => b.totalTokens - a.totalTokens || b.actualUsd - a.actualUsd),
     vendors: [...vendorGroups.values()].map((item) => formatGroup(item, usdToCny))
@@ -241,6 +376,7 @@ export function aggregateRecords(records, catalog, asOf = catalog.updatedAt) {
         hasUnpricedActivity: view.costCoverage !== 'full',
       };
     }).sort((a, b) => a.day.localeCompare(b.day)),
+    dailyBreakdown: dailyBreakdown.sort((a, b) => a.day.localeCompare(b.day) || b.actualUsd - a.actualUsd || b.totalTokens - a.totalTokens),
     summary: {
       ...metrics,
       detectedToolCount: new Set(tools.map((tool) => tool.toolId)).size,
@@ -271,6 +407,7 @@ export function aggregateRecords(records, catalog, asOf = catalog.updatedAt) {
 
 export async function runFullScan(options = {}) {
   const startedAt = Date.now();
+  const dateRange = validateDateRange(options.dateRange);
   const catalog = loadPricingCatalog();
   const warnings = [];
   const environments = options.environments ?? discoverEnvironments({
@@ -331,13 +468,15 @@ export async function runFullScan(options = {}) {
   });
   const usdToCny = catalog.usdToCny;
   const asOf = new Date().toISOString().slice(0, 10);
-  const { summary, dailySeries, ...grouped } = aggregateRecords(records, catalog, asOf);
+  const { summary, dailySeries, dailyBreakdown, dateRange: appliedRange, ...grouped } = aggregateRecords(records, catalog, asOf, dateRange);
   grouped.tools = grouped.tools.map((tool) => ({ ...tool, envId: envLabels.get(tool.envId) ?? 'unknown' }));
+  const publicDailyBreakdown = dailyBreakdown.map((item) => ({ ...item, envId: envLabels.get(item.envId) ?? 'unknown' }));
   const sourceCoverageIncomplete = warnings.length > 0 || summary.invalidValueCount > 0 || summary.telemetryUnavailableToolCount > 0;
   return projectPublicReport({
     schemaVersion: 2,
     generatedAt: new Date().toISOString(),
     durationMs: Date.now() - startedAt,
+    ...(appliedRange ? { dateRange: appliedRange } : {}),
     pricingCatalog: {
       updatedAt: catalog.updatedAt, asOf, revision: catalog.revision, sourceType: catalog._sourceType,
       usdToCny, modelCount: Object.keys(catalog.llmModels).length,
@@ -346,6 +485,7 @@ export async function runFullScan(options = {}) {
     summary: { ...summary, environmentsScanned: [...envLabels.values()], sourceCoverageIncomplete },
     ...grouped,
     dailySeries,
+    dailyBreakdown: publicDailyBreakdown,
     ledgerStatus,
     warnings,
   });

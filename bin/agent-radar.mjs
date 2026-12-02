@@ -5,17 +5,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { runFullScan } from '../src/engine/scan-all.mjs';
+import { runFullScan, validateDateRange } from '../src/engine/scan-all.mjs';
 import { PRICE_FEED_SCHEMA_UNSUPPORTED, PRICING_SCHEMA_VERSION, syncPricingCatalog } from '../src/pricing/catalog.mjs';
 import { loadOrInitLicenseState, activateBuyoutLicense } from '../src/license/trial-and-buyout.mjs';
 import { assertZeroPii, publicLicenseStatus } from '../src/utils/sanitize.mjs';
 import { startMcpServer } from '../src/mcp/server.mjs';
 
 const commands = {
-  scan: ['no-wsl'], html: ['out', 'no-wsl'], json: ['out', 'no-wsl'],
+  scan: ['no-wsl', 'from', 'to'],
+  html: ['out', 'no-wsl', 'from', 'to'],
+  json: ['out', 'no-wsl', 'from', 'to'],
   'sync-prices': [], status: [], activate: [], ui: ['port', 'no-open', 'no-wsl'],
   mcp: [], help: [],
 };
+const stringFlags = new Set(['out', 'port', 'from', 'to']);
 
 const errorByCommand = {
   scan: 'Scan failed. Run status to check the local installation.',
@@ -47,6 +50,9 @@ function printTerminalSummary(report) {
   console.log(` License       : ${report.license.modeLabel}`);
   console.log(` Price Catalog : ${report.pricingCatalog.updatedAt} (${report.pricingCatalog.modelCount} models, ${report.pricingCatalog.sourceType}) | Rates date: ${report.pricingCatalog.asOf ?? report.pricingCatalog.updatedAt}`);
   console.log(` Environments  : ${s.environmentsScanned.join(', ')} (${report.durationMs}ms)`);
+  if (report.dateRange) {
+    console.log(` Date Range    : ${report.dateRange.from ?? '...'} -> ${report.dateRange.to ?? '...'}${s.hasUndatedUsage ? ' (undated records excluded)' : ''}`);
+  }
   console.log(` Tools Found   : ${s.detectedToolCount} | Sessions: ${s.totalSessions} | Calls: ${s.totalCalls} | AIGC Tasks: ${s.totalTasks}`);
   console.log(` Total Tokens  : ${fmtNum(s.totalTokens)} (Uncached In: ${fmtNum(s.uncachedInputTokens)}, Cache Read: ${fmtNum(s.cacheReadTokens)}, Cache Write: ${fmtNum(s.cacheWriteTokens)}, Out: ${fmtNum(s.outputTokens)}, Unsplit: ${fmtNum(s.unsplitTokens)})`);
   console.log(` Cache Savings : $${currency(s.totalCacheSavedUsd)} (¥${currency(s.totalCacheSavedCny)}) estimated | Input hit ratio: ${s.cacheHitRatioPct}%`);
@@ -88,13 +94,16 @@ function showHelp() {
 Agent Usage Radar
 
 Usage:
-  agent-radar scan [--no-wsl]                 Terminal usage summary
-  agent-radar html [--out file.html]          Offline bilingual dashboard (Trial / Pro)
-  agent-radar json [--out file.json]          Zero-PII JSON export (Trial / Pro)
-  agent-radar sync-prices [url]               Update local pricing catalog
+  agent-radar scan [--no-wsl] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
+                                             Terminal usage summary
+  agent-radar html [--out file.html] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
+                                             Offline bilingual dashboard (Trial / Pro)
+  agent-radar json [--out file.json] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
+                                             Zero-PII JSON export (Trial / Pro)
+  agent-radar sync-prices [url]              Update local pricing catalog
   agent-radar status                         Show local trial or licensed status
-  agent-radar activate <signed-key>           Activate a supported signed license
-  agent-radar ui [--port 7788] [--no-open]    Local browser dashboard (Trial / Pro)
+  agent-radar activate <signed-key>          Activate a supported signed license
+  agent-radar ui [--port 7788] [--no-open]   Local browser dashboard (Trial / Pro)
   agent-radar mcp                            Stdio MCP server (Trial / Pro)
 `);
 }
@@ -103,7 +112,7 @@ function parseCommand(args) {
   const command = args[0] && !args[0].startsWith('-') ? args[0] : 'scan';
   if (!Object.hasOwn(commands, command)) throw new Error('Invalid command');
   const options = { help: { type: 'boolean', short: 'h' } };
-  for (const flag of commands[command]) options[flag] = { type: flag === 'out' || flag === 'port' ? 'string' : 'boolean' };
+  for (const flag of commands[command]) options[flag] = { type: stringFlags.has(flag) ? 'string' : 'boolean' };
   const argsAfterCommand = args[0] === command ? args.slice(1) : args;
   const { values, positionals } = parseArgs({ args: argsAfterCommand, options, strict: true, allowPositionals: true });
   if (values.help || command === 'help') return { command: 'help' };
@@ -111,7 +120,10 @@ function parseCommand(args) {
   if (positionals.length > maxPositionals || (command === 'activate' && positionals.length !== 1)) throw new Error('Invalid arguments');
   if ('out' in values && !values.out.trim()) throw new Error('Invalid output');
   if ('port' in values && (!/^\d{1,5}$/.test(values.port) || +values.port < 1 || +values.port > 65535)) throw new Error('Invalid port');
-  return { command, values, argument: positionals[0] };
+  if ('from' in values && !values.from.trim()) throw new Error('Invalid date range');
+  if ('to' in values && !values.to.trim()) throw new Error('Invalid date range');
+  const dateRange = validateDateRange({ from: values.from, to: values.to });
+  return { command, values, argument: positionals[0], dateRange };
 }
 
 function requirePro() {
@@ -136,7 +148,7 @@ async function main() {
     return;
   }
 
-  const { command, values, argument } = parsed;
+  const { command, values, argument, dateRange } = parsed;
   try {
     switch (command) {
       case 'help':
@@ -166,7 +178,7 @@ async function main() {
       }
       default: {
         if (command !== 'scan' && !requirePro()) break;
-        const report = await runFullScan({ includeWsl: !values['no-wsl'] });
+        const report = await runFullScan({ includeWsl: !values['no-wsl'], dateRange });
         assertZeroPii(report);
         if (command === 'scan') {
           printTerminalSummary(report);
