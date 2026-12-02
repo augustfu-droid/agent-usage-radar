@@ -138,7 +138,9 @@ export function projectPublicReport(input = {}) {
     ...(r.dateRange && (stamp(r.dateRange.from) || stamp(r.dateRange.to))
       ? { dateRange: { from: stamp(r.dateRange.from), to: stamp(r.dateRange.to) } }
       : {}),
-    pricingCatalog: { updatedAt: stamp(pc.updatedAt), asOf: stamp(pc.asOf), ...numbers(pc, ['usdToCny','modelCount','revision']),
+    pricingCatalog: { updatedAt: stamp(pc.updatedAt), asOf: stamp(pc.asOf), fxAsOf: stamp(pc.fxAsOf),
+      fxStatus: ['verified','assumption'].includes(pc.fxStatus) ? pc.fxStatus : 'assumption',
+      ...numbers(pc, ['usdToCny','modelCount','revision']),
       sourceType: ['embedded','cached-live'].includes(pc.sourceType) ? pc.sourceType : 'unknown' },
     license: publicLicenseStatus(r.license),
     summary: { ...record(s), ...numbers(s, ['detectedToolCount','totalSessions','totalCalls','totalTasks','totalCreditsUsed',

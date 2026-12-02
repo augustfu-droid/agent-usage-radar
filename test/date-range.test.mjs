@@ -89,6 +89,10 @@ test('rendered HTML dashboard includes date controls, progressive credits strip,
   assert.ok(html.includes('id="dateFrom"'));
   assert.ok(html.includes('id="dateTo"'));
   assert.ok(html.includes('id="creditsBanner"'));
+  assert.ok(html.includes('id="fxInfo"'));
+  assert.ok(html.includes('credits-head'));
+  assert.ok(html.includes('creditsDetail'));
+  assert.ok(html.includes('aria-expanded'));
   assert.ok(html.includes('id="radar-refresh"'));
   assert.equal(/\son(?:click|change|input|load)=/i.test(html), false);
   const csp = dashboardCsp(html);
