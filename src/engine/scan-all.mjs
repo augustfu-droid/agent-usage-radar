@@ -479,7 +479,8 @@ export async function runFullScan(options = {}) {
     ...(appliedRange ? { dateRange: appliedRange } : {}),
     pricingCatalog: {
       updatedAt: catalog.updatedAt, asOf, revision: catalog.revision, sourceType: catalog._sourceType,
-      usdToCny, modelCount: Object.keys(catalog.llmModels).length,
+      usdToCny, fxAsOf: catalog.fx?.asOf ?? catalog.updatedAt, fxStatus: catalog.fx?.status ?? 'assumption',
+      modelCount: Object.keys(catalog.llmModels).length,
     },
     license,
     summary: { ...summary, environmentsScanned: [...envLabels.values()], sourceCoverageIncomplete },

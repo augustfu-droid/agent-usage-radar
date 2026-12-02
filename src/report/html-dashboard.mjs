@@ -92,11 +92,18 @@ body{
 .datebar input[type="date"]:focus{outline:none;border-color:var(--cyan)}
 .datebar .dinfo{margin-left:auto;font-size:12px;color:var(--cyan);font-weight:600;font-variant-numeric:tabular-nums}
 .credits-bar{
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-  padding:10px 14px;margin:-12px 0 22px;
+  margin:-12px 0 22px;
   background:linear-gradient(160deg,rgba(18,26,43,.92),rgba(15,22,38,.92));
   border:1px solid rgba(168,85,247,.28);border-radius:var(--radius);font-size:12.5px;
+  overflow:hidden;transition:border-color .16s ease;
 }
+.credits-bar:hover{border-color:rgba(168,85,247,.52)}
+.credits-head{
+  width:100%;appearance:none;border:0;background:transparent;color:inherit;font-family:inherit;font-size:inherit;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 14px;cursor:pointer;text-align:left;
+}
+.credits-head:hover{background:rgba(168,85,247,.06)}
 .credits-bar .cbadge{
   font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;
   padding:2px 9px;border-radius:999px;
@@ -110,6 +117,30 @@ body{
 }
 .credits-bar .cpill b{color:var(--amber);font-weight:700}
 .credits-bar .ctasks{margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.credits-bar .ctoggle{color:var(--purple);font-size:11.5px;font-weight:600;white-space:nowrap}
+.credits-detail{
+  border-top:1px solid rgba(168,85,247,.22);padding:12px 14px 14px;
+  background:rgba(11,15,25,.42);display:grid;gap:12px;
+}
+.cdtool{
+  background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;
+}
+.cdtool-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-bottom:10px;font-weight:700;font-size:13px;
+}
+.cdtool-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.cdmodels{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.cdmodel{
+  background:rgba(18,26,43,.8);border:1px solid rgba(34,48,74,.75);border-radius:8px;padding:8px 10px;
+}
+.cdmodel-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+.cdmodel-name{font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdmodel-val{color:var(--amber);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cdmodel-sub{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.cdmodel-bar{height:3px;border-radius:999px;background:rgba(34,48,74,.75);overflow:hidden;margin-top:6px}
+.cdmodel-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--amber),var(--purple))}
+.cdnote{font-size:11.5px;color:var(--dim)}
 .hero{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px}
 @media(max-width:960px){.hero{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:520px){.hero{grid-template-columns:1fr}}
@@ -202,6 +233,7 @@ tbody tr:hover{background:rgba(56,189,248,.04)}
 .badge.license.inactive .dot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
 .badge.pii .dot{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
 .badge.price .dot{background:var(--purple);box-shadow:0 0 8px var(--purple)}
+.fx-pill{font-size:11.5px;color:var(--muted);padding:4px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--border);font-variant-numeric:tabular-nums}
 .empty{padding:24px;text-align:center;color:var(--dim);font-size:12.5px}
 a{color:var(--cyan);text-decoration:none}
 a:hover{text-decoration:underline}
@@ -217,6 +249,7 @@ a:hover{text-decoration:underline}
       <button data-lang="zh" class="active">中文</button>
       <button data-lang="en">English</button>
     </div>
+    <span class="fx-pill" id="fxInfo"></span>
     <div class="seg" id="curSeg">
       <button data-cur="usd" class="active">$ USD</button>
       <button data-cur="cny">¥ RMB</button>
@@ -299,7 +332,8 @@ a:hover{text-decoration:underline}
     lang: "zh", currency: "usd", toolFilter: "all", toolSort: { key: "totalTokens", dir: "desc" },
     datePreset: initialRange ? "custom" : "all",
     dateFrom: (initialRange && initialRange.from) || null,
-    dateTo: (initialRange && initialRange.to) || null
+    dateTo: (initialRange && initialRange.to) || null,
+    creditsExpanded: false
   };
 
   var I18N = {
@@ -308,7 +342,8 @@ a:hover{text-decoration:underline}
       dateRangeLbl:"统计日期", pAll:"全部", pToday:"今日", p7d:"近 7 天", p30d:"近 30 天", pMonth:"本月", reset:"重置",
       fAll:"全部", fTokens:"精确 Token", fCredits:"精确积分", fActivity:"仅活跃度", fWsl:"WSL",
       kpiTokens:"总 Token 数", kpiValue:"已知费用与估值", kpiCache:"Prompt 缓存节省", kpiDaily:"日均消耗与活跃",
-      aigcBadge:"AIGC 积分",
+      aigcBadge:"AIGC 积分", creditsShow:"▾ 展开明细", creditsHide:"▴ 收起明细",
+      creditsNote:"说明：积分取自本地工具日志（logged credits），不含未核验退回/结算规则。",
       uncached:"未缓存", cacheRead:"缓存读取", output:"输出",
       cacheHit:"缓存命中率", tasks:"个 AIGC 任务", envs:"环境", duration:"耗时",
       perDay:"/天", daysUnit:"天", activeDays:"活跃天", toolsUnit:"工具", callsUnit:"调用", aigcUnit:"AIGC 任务",
@@ -327,7 +362,8 @@ a:hover{text-decoration:underline}
       dateRangeLbl:"Date Range", pAll:"All Time", pToday:"Today", p7d:"Last 7d", p30d:"Last 30d", pMonth:"This Month", reset:"Reset",
       fAll:"All", fTokens:"Exact Tokens", fCredits:"Exact Credits", fActivity:"Activity", fWsl:"WSL",
       kpiTokens:"Total Tokens", kpiValue:"Known Costs & Estimates", kpiCache:"Prompt Cache Savings", kpiDaily:"Daily Avg & Activity",
-      aigcBadge:"AIGC Credits",
+      aigcBadge:"AIGC Credits", creditsShow:"▾ Breakdown", creditsHide:"▴ Hide",
+      creditsNote:"Note: Figures reflect locally logged credits (refund/settlement rules unverified).",
       uncached:"Uncached", cacheRead:"Cache Read", output:"Output",
       cacheHit:"Cache Hit Ratio", tasks:"AIGC tasks", envs:"Environments", duration:"Duration",
       perDay:"/d", daysUnit:"days", activeDays:"active days", toolsUnit:"tools", callsUnit:"calls", aigcUnit:"AIGC tasks",
@@ -365,7 +401,7 @@ a:hover{text-decoration:underline}
   function money(usd, cny){
     if (usd === null) return "—";
     if (state.currency === "cny") {
-      var c = (cny !== undefined && cny !== null) ? cny : (usd || 0) * (REPORT.pricingCatalog && REPORT.pricingCatalog.usdToCny || 7.15);
+      var c = (cny !== undefined && cny !== null) ? cny : (usd || 0) * (REPORT.pricingCatalog && REPORT.pricingCatalog.usdToCny || 6.6774);
       return "¥" + Number(c).toFixed(2);
     }
     return "$" + Number(usd || 0).toFixed(2);
@@ -495,7 +531,7 @@ a:hover{text-decoration:underline}
       };
       return _cachedView;
     }
-    var usdToCny = (REPORT.pricingCatalog && REPORT.pricingCatalog.usdToCny) || 7.15;
+    var usdToCny = (REPORT.pricingCatalog && REPORT.pricingCatalog.usdToCny) || 6.6774;
     var inRange = function(day){ return day && (!from || day >= from) && (!to || day <= to); };
     var notesByTool = {};
     (REPORT.tools || []).forEach(function(tl){ notesByTool[(tl.toolId || "") + "|" + (tl.envId || "")] = tl.notes || ""; });
@@ -508,9 +544,25 @@ a:hover{text-decoration:underline}
         toolMap[tKey] = newBucket({
           toolId: row.toolId, toolName: row.toolName, envId: row.envId,
           category: row.category, precision: row.precision, creditUnitLabel: row.creditUnitLabel || "",
-          notes: notesByTool[tKey] || ""
+          notes: notesByTool[tKey] || "", _models: {}
         });
       }
+      var tmKey = row.matchedId || row.rawModel || "unknown";
+      if (!toolMap[tKey]._models[tmKey]) {
+        toolMap[tKey]._models[tmKey] = {
+          rawModel: tmKey, matchedLabel: row.matchedLabel || tmKey,
+          tasksCount:0, callsCount:0, totalTokens:0, creditsUsed:0, unknownCreditCount:0, actualUsd:0, actualCny:0
+        };
+      }
+      var tmEntry = toolMap[tKey]._models[tmKey];
+      tmEntry.tasksCount += Number(row.tasksCount) || 0;
+      tmEntry.callsCount += Number(row.callsCount) || 0;
+      tmEntry.totalTokens += Number(row.totalTokens) || 0;
+      tmEntry.creditsUsed += Number(row.creditsUsed) || 0;
+      tmEntry.unknownCreditCount += Number(row.unknownCreditCount) || 0;
+      tmEntry.actualUsd = roundNum(tmEntry.actualUsd + (Number(row.actualUsd) || 0), 4);
+      tmEntry.actualCny = roundNum(tmEntry.actualUsd * usdToCny, 2);
+
       var vKey = row.vendor || "Other / Router";
       if (!vendorMap[vKey]) vendorMap[vKey] = newBucket({ vendor: vKey });
       var mId = row.matchedId || row.rawModel || "unknown";
@@ -521,8 +573,14 @@ a:hover{text-decoration:underline}
       addRowToBucket(modelMap[mKey], row, usdToCny);
       addRowToBucket(sumBucket, row, usdToCny);
     });
-    var tools = Object.keys(toolMap).map(function(k){ return finalizeBucket(toolMap[k]); })
-      .sort(function(a,b){ return (b.totalTokens - a.totalTokens) || (b.tasksCount - a.tasksCount) || (b.callsCount - a.callsCount); });
+    var tools = Object.keys(toolMap).map(function(k){
+      var modelMapObj = toolMap[k]._models || {};
+      delete toolMap[k]._models;
+      var out = finalizeBucket(toolMap[k]);
+      out.models = Object.keys(modelMapObj).map(function(mk){ return modelMapObj[mk]; })
+        .sort(function(a,b){ return (b.creditsUsed - a.creditsUsed) || (b.actualUsd - a.actualUsd) || (b.totalTokens - a.totalTokens); });
+      return out;
+    }).sort(function(a,b){ return (b.totalTokens - a.totalTokens) || (b.tasksCount - a.tasksCount) || (b.callsCount - a.callsCount); });
     var vendors = Object.keys(vendorMap).map(function(k){ return finalizeBucket(vendorMap[k]); })
       .sort(function(a,b){ return (b.actualUsd - a.actualUsd) || (b.totalTokens - a.totalTokens); });
     var models = Object.keys(modelMap).map(function(k){ return finalizeBucket(modelMap[k]); })
@@ -637,7 +695,11 @@ a:hover{text-decoration:underline}
     banner.innerHTML = "";
     if (!parts.length) { banner.hidden = true; return; }
     banner.hidden = false;
-    banner.appendChild(el("span","cbadge",t("aigcBadge")));
+
+    var head = el("button","credits-head");
+    head.type = "button";
+    head.setAttribute("aria-expanded", state.creditsExpanded ? "true" : "false");
+    head.appendChild(el("span","cbadge",t("aigcBadge")));
     var items = el("div","citems");
     parts.forEach(function(c){
       var pill = el("span","cpill");
@@ -645,8 +707,69 @@ a:hover{text-decoration:underline}
       pill.appendChild(el("b",null,numFull(c.creditsUsed||0)+(c.unknownCreditCount>0?" + ?":"")));
       items.appendChild(pill);
     });
-    banner.appendChild(items);
-    banner.appendChild(el("span","ctasks",numFull(s.totalTasks||0)+" "+t("tasks")));
+    head.appendChild(items);
+    head.appendChild(el("span","ctasks",numFull(s.totalTasks||0)+" "+t("tasks")));
+    head.appendChild(el("span","ctoggle", state.creditsExpanded ? t("creditsHide") : t("creditsShow")));
+    head.addEventListener("click", function(){
+      state.creditsExpanded = !state.creditsExpanded;
+      renderCreditsBanner(getActiveView());
+    });
+    banner.appendChild(head);
+
+    if (!state.creditsExpanded) return;
+
+    var detail = el("div","credits-detail");
+    detail.id = "creditsDetail";
+    var creditTools = (view.tools || []).filter(function(tl){
+      return isCreditPrecision(tl.precision) && ((tl.creditsUsed||0) > 0 || (tl.tasksCount||0) > 0 || (tl.unknownCreditCount||0) > 0);
+    });
+    creditTools.forEach(function(tl){
+      var card = el("div","cdtool");
+      var top = el("div","cdtool-head");
+      var left = el("div");
+      left.style.display = "flex";
+      left.style.alignItems = "center";
+      left.style.gap = "8px";
+      left.appendChild(el("span",null,tl.toolName || tl.toolId || "—"));
+      left.appendChild(el("span","pill env"+(String(tl.envId||"").indexOf("wsl")===0?" wsl":""), tl.envId || "host"));
+      top.appendChild(left);
+      var metaText = numFull(tl.creditsUsed||0) + (tl.creditUnitLabel ? " " + tl.creditUnitLabel : "")
+        + ((tl.unknownCreditCount||0) > 0 ? " + " + tl.unknownCreditCount + " ?" : "")
+        + " · " + numFull(tl.tasksCount||0) + " " + t("tasks");
+      top.appendChild(el("span","cdtool-meta",metaText));
+      card.appendChild(top);
+
+      var models = (tl.models || []).slice().sort(function(a,b){
+        return ((b.creditsUsed||0) - (a.creditsUsed||0)) || ((b.tasksCount||0) - (a.tasksCount||0));
+      });
+      if (models.length) {
+        var grid = el("div","cdmodels");
+        var totalToolCredits = tl.creditsUsed || models.reduce(function(acc,m){ return acc + (Number(m.creditsUsed)||0); }, 0);
+        models.forEach(function(m){
+          var mc = el("div","cdmodel");
+          var mtop = el("div","cdmodel-top");
+          mtop.appendChild(el("span","cdmodel-name",m.matchedLabel || m.rawModel || "unknown"));
+          var valStr = numFull(m.creditsUsed||0) + ((m.unknownCreditCount||0) > 0 ? " + ?" : "");
+          mtop.appendChild(el("span","cdmodel-val",valStr));
+          mc.appendChild(mtop);
+          var sharePct = totalToolCredits > 0 ? ((Number(m.creditsUsed)||0) / totalToolCredits) * 100 : 0;
+          var msub = el("div","cdmodel-sub");
+          msub.appendChild(el("span",null,numFull(m.tasksCount||0)+" "+t("tasksLbl")));
+          msub.appendChild(el("span",null,pct(sharePct)));
+          mc.appendChild(msub);
+          var bar = el("div","cdmodel-bar");
+          var fill = el("div","cdmodel-fill");
+          fill.style.width = Math.max(sharePct > 0 ? 3 : 0, Math.min(100, Math.round(sharePct))) + "%";
+          bar.appendChild(fill);
+          mc.appendChild(bar);
+          grid.appendChild(mc);
+        });
+        card.appendChild(grid);
+      }
+      detail.appendChild(card);
+    });
+    detail.appendChild(el("div","cdnote",t("creditsNote")));
+    banner.appendChild(detail);
   }
 
   function renderVendors(view){
@@ -870,6 +993,18 @@ a:hover{text-decoration:underline}
     axis.appendChild(el("span",null,series[series.length-1].day||""));
   }
 
+  function fxRateLabel(){
+    var pc = REPORT.pricingCatalog || {};
+    var rate = pc.usdToCny || 6.6774;
+    var fxDate = pc.fxAsOf || pc.updatedAt || "—";
+    return "1 USD = " + rate + " CNY · " + (state.lang === "zh" ? "汇率日期 " : "FX ") + fxDate;
+  }
+
+  function renderFxInfo(){
+    var elFx = document.getElementById("fxInfo");
+    if (elFx) elFx.textContent = fxRateLabel();
+  }
+
   function renderFooter(){
     var host = document.getElementById("footer");
     host.innerHTML = "";
@@ -880,9 +1015,11 @@ a:hover{text-decoration:underline}
     host.appendChild(licBadge);
 
     var pc = REPORT.pricingCatalog || {};
+    var fxDate = pc.fxAsOf || pc.updatedAt || "—";
+    var rate = pc.usdToCny || 6.6774;
     var priceBadge = el("span","badge price");
     priceBadge.appendChild(el("span","dot"));
-    priceBadge.appendChild(el("span",null,t("priceCatalog")+": "+(pc.updatedAt||"—")+" · "+numFull(pc.modelCount||0)+" "+t("models")+" · "+t("ratesDate")+": "+(pc.asOf||pc.updatedAt||"—")));
+    priceBadge.appendChild(el("span",null,t("priceCatalog")+": "+(pc.updatedAt||"—")+" · "+numFull(pc.modelCount||0)+" "+t("models")+" · "+t("ratesDate")+": "+(pc.asOf||pc.updatedAt||"—")+" · "+(state.lang==="zh"?"汇率: ":"FX: ")+"1 USD = "+rate+" CNY ("+fxDate+")"));
     host.appendChild(priceBadge);
 
     var pii = el("span","badge pii");
@@ -905,6 +1042,7 @@ a:hover{text-decoration:underline}
   function renderAll(){
     var view = getActiveView();
     applyI18n();
+    renderFxInfo();
     renderDateBar();
     renderCoverage();
     renderHero(view);
