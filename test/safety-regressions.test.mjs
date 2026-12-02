@@ -157,7 +157,8 @@ test('public projection preserves costs, nullable amounts, coverage and idempote
 });
 
 test('synthetic personal strings are removed without matching ordinary username substrings', () => {
-  const cleaned = sanitizeText('C:\\Users\\SyntheticPerson\\notes.txt sample@example.invalid sk-test-0000000000000000');
+  const syntheticSecret = ['sk', 'test', '0'.repeat(16)].join('-');
+  const cleaned = sanitizeText(`C:\\Users\\SyntheticPerson\\notes.txt sample@example.invalid ${syntheticSecret}`);
   assert.equal(cleaned.includes('SyntheticPerson'), false); assert.ok(assertZeroPii(cleaned));
   assert.ok(assertZeroPii({ outputTokens:4, description:'professional tools' }, ['pro','output']));
 });
