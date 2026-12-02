@@ -70,10 +70,49 @@ body{
 }
 .seg button:hover{color:var(--text)}
 .seg button.active{background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(168,85,247,.22));color:#fff;box-shadow:0 0 0 1px rgba(56,189,248,.35) inset}
-.hero{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:26px}
-@media(max-width:1180px){.hero{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:760px){.hero{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:480px){.hero{grid-template-columns:1fr}}
+.datebar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 14px;margin:-10px 0 18px;
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+}
+.datebar .dlabel{font-size:12px;color:var(--muted);font-weight:600;margin-right:2px}
+.datebar .dpresets{display:flex;flex-wrap:wrap;gap:6px}
+.datebar .dpresets button,.datebar .dreset{
+  appearance:none;font-family:inherit;cursor:pointer;
+  background:var(--card2);border:1px solid var(--border);color:var(--muted);
+  padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;transition:all .16s;
+}
+.datebar .dpresets button:hover,.datebar .dreset:hover{color:var(--text);border-color:#2f4266}
+.datebar .dpresets button.active{background:linear-gradient(135deg,rgba(56,189,248,.20),rgba(168,85,247,.20));color:#fff;border-color:rgba(56,189,248,.45)}
+.datebar .dinputs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.datebar input[type="date"]{
+  background:var(--card2);border:1px solid var(--border);color:var(--text);
+  padding:4px 9px;border-radius:8px;font-size:12px;font-family:inherit;color-scheme:dark;
+}
+.datebar input[type="date"]:focus{outline:none;border-color:var(--cyan)}
+.datebar .dinfo{margin-left:auto;font-size:12px;color:var(--cyan);font-weight:600;font-variant-numeric:tabular-nums}
+.credits-bar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 14px;margin:-12px 0 22px;
+  background:linear-gradient(160deg,rgba(18,26,43,.92),rgba(15,22,38,.92));
+  border:1px solid rgba(168,85,247,.28);border-radius:var(--radius);font-size:12.5px;
+}
+.credits-bar .cbadge{
+  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;
+  padding:2px 9px;border-radius:999px;
+  background:rgba(168,85,247,.14);color:var(--purple);border:1px solid rgba(168,85,247,.32);
+}
+.credits-bar .citems{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.credits-bar .cpill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 10px;border-radius:999px;
+  background:var(--card2);border:1px solid var(--border);color:var(--text);font-variant-numeric:tabular-nums;
+}
+.credits-bar .cpill b{color:var(--amber);font-weight:700}
+.credits-bar .ctasks{margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.hero{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px}
+@media(max-width:960px){.hero{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.hero{grid-template-columns:1fr}}
 .kpi{
   position:relative;overflow:hidden;
   background:linear-gradient(160deg,rgba(18,26,43,.95),rgba(15,22,38,.95));
@@ -104,6 +143,8 @@ body{
 .vendor .vname .vtok{color:var(--cyan);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .vendor .vrow{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
 .vendor .vrow b{color:var(--text);font-weight:600}
+.vendor .vbar{height:4px;border-radius:999px;background:rgba(34,48,74,.75);overflow:hidden;margin-top:10px}
+.vendor .vfill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--purple))}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tag{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.10);color:var(--cyan);border:1px solid rgba(56,189,248,.25);font-weight:600}
 .tag.purple{background:rgba(168,85,247,.10);color:var(--purple);border-color:rgba(168,85,247,.25)}
@@ -152,7 +193,7 @@ tbody tr:hover{background:rgba(56,189,248,.04)}
 .bar-col .tip b{color:var(--cyan)}
 .bar-col .tip .trow{display:flex;justify-content:space-between;gap:14px}
 .chart-axis{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);padding:6px 8px 0}
-.coverage{margin:0 0 16px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);color:var(--text);background:var(--card)}
+.coverage{margin:0 0 14px;padding:8px 12px;border:1px solid var(--border);border-left:3px solid var(--amber);border-radius:var(--radius);color:var(--muted);background:var(--card);font-size:12px}
 .daily-note{margin-top:8px;color:var(--muted);font-size:12px}
 .footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
 .badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--card2);font-weight:600;font-size:11.5px}
@@ -182,8 +223,27 @@ a:hover{text-decoration:underline}
     </div>
   </div>
 
+  <div class="datebar" id="datebar">
+    <span class="dlabel" data-i18n="dateRangeLbl">Date Range</span>
+    <div class="dpresets" id="datePresets">
+      <button type="button" data-preset="all" class="active" data-i18n="pAll">All Time</button>
+      <button type="button" data-preset="today" data-i18n="pToday">Today</button>
+      <button type="button" data-preset="7d" data-i18n="p7d">Last 7d</button>
+      <button type="button" data-preset="30d" data-i18n="p30d">Last 30d</button>
+      <button type="button" data-preset="month" data-i18n="pMonth">This Month</button>
+    </div>
+    <div class="dinputs">
+      <input type="date" id="dateFrom" aria-label="From date" />
+      <span class="dim">~</span>
+      <input type="date" id="dateTo" aria-label="To date" />
+      <button type="button" class="dreset" id="dateReset" data-i18n="reset">Reset</button>
+    </div>
+    <span class="dinfo" id="dateRangeInfo"></span>
+  </div>
+
   <div class="coverage" id="coverage" role="status" hidden></div>
   <div class="hero" id="hero"></div>
+  <div class="credits-bar" id="creditsBanner" hidden></div>
 
   <div class="section">
     <h2><span class="bar"></span><span data-i18n="secVendors">Vendor Breakdown</span> <span class="count" id="vendorCount"></span></h2>
@@ -234,36 +294,52 @@ a:hover{text-decoration:underline}
   var REPORT = {};
   try { REPORT = JSON.parse(document.getElementById("radar-data").textContent || "{}"); } catch(e){ REPORT = {}; }
 
-  var state = { lang: "zh", currency: "usd", toolFilter: "all", toolSort: { key: "totalTokens", dir: "desc" } };
+  var initialRange = REPORT.dateRange || null;
+  var state = {
+    lang: "zh", currency: "usd", toolFilter: "all", toolSort: { key: "totalTokens", dir: "desc" },
+    datePreset: initialRange ? "custom" : "all",
+    dateFrom: (initialRange && initialRange.from) || null,
+    dateTo: (initialRange && initialRange.to) || null
+  };
 
   var I18N = {
     zh: {
       secVendors:"供应商明细", secTools:"工具排行榜", secModels:"跨工具模型排行", secDaily:"每日活跃度",
+      dateRangeLbl:"统计日期", pAll:"全部", pToday:"今日", p7d:"近 7 天", p30d:"近 30 天", pMonth:"本月", reset:"重置",
       fAll:"全部", fTokens:"精确 Token", fCredits:"精确积分", fActivity:"仅活跃度", fWsl:"WSL",
-      kpiTokens:"总 Token 数", kpiValue:"已知费用与估值", kpiCache:"Prompt 缓存节省", kpiCredits:"按工具分列积分", kpiTools:"检测到的生态工具",
+      kpiTokens:"总 Token 数", kpiValue:"已知费用与估值", kpiCache:"Prompt 缓存节省", kpiDaily:"日均消耗与活跃",
+      aigcBadge:"AIGC 积分",
       uncached:"未缓存", cacheRead:"缓存读取", output:"输出",
       cacheHit:"缓存命中率", tasks:"个 AIGC 任务", envs:"环境", duration:"耗时",
+      perDay:"/天", daysUnit:"天", activeDays:"活跃天", toolsUnit:"工具", callsUnit:"调用", aigcUnit:"AIGC 任务",
       vendor:"供应商", tools:"工具", calls:"调用", tasksLbl:"任务", tokens:"Token", credits:"积分", value:"价值",
       toolName:"工具", env:"环境", category:"类别", precision:"精度", sessions:"会话", callsTasks:"调用/任务", notes:"备注",
       model:"模型", vendorLbl:"供应商", uncachedIn:"未缓存输入", cacheReadLbl:"缓存读取", cacheWriteLbl:"缓存写入", unsplitLbl:"未拆分", outputLbl:"输出",
       exactTokens:"精确 Token", exactCredits:"精确积分", activityOnly:"仅活跃度",
       license:"许可证", priceCatalog:"价格目录", models:"个模型", ratesDate:"费率日期",
       zeroPii:"零 PII · 仅本地", generated:"生成于", noData:"暂无数据",
-      day:"日期", callsShort:"调用", tasksShort:"任务", creditsShort:"积分"
+      day:"日期", callsShort:"调用", tasksShort:"任务", creditsShort:"积分",
+      undatedAll:"部分用量缺少事件日期，仅纳入总计。",
+      undatedFiltered:"当前按日期过滤；缺少事件日期的记录未计入。"
     },
     en: {
       secVendors:"Vendor Breakdown", secTools:"Tool Leaderboard", secModels:"Top Models Cross-Tool", secDaily:"Daily Activity",
+      dateRangeLbl:"Date Range", pAll:"All Time", pToday:"Today", p7d:"Last 7d", p30d:"Last 30d", pMonth:"This Month", reset:"Reset",
       fAll:"All", fTokens:"Exact Tokens", fCredits:"Exact Credits", fActivity:"Activity", fWsl:"WSL",
-      kpiTokens:"Total Tokens", kpiValue:"Known Costs & Estimates", kpiCache:"Prompt Cache Savings", kpiCredits:"Credits by Tool", kpiTools:"Detected Ecosystem Tools",
+      kpiTokens:"Total Tokens", kpiValue:"Known Costs & Estimates", kpiCache:"Prompt Cache Savings", kpiDaily:"Daily Avg & Activity",
+      aigcBadge:"AIGC Credits",
       uncached:"Uncached", cacheRead:"Cache Read", output:"Output",
       cacheHit:"Cache Hit Ratio", tasks:"AIGC tasks", envs:"Environments", duration:"Duration",
+      perDay:"/d", daysUnit:"days", activeDays:"active days", toolsUnit:"tools", callsUnit:"calls", aigcUnit:"AIGC tasks",
       vendor:"Vendor", tools:"Tools", calls:"Calls", tasksLbl:"Tasks", tokens:"Tokens", credits:"Credits", value:"Value",
       toolName:"Tool", env:"Env", category:"Category", precision:"Precision", sessions:"Sessions", callsTasks:"Calls/Tasks", notes:"Notes",
       model:"Model", vendorLbl:"Vendor", uncachedIn:"Uncached In", cacheReadLbl:"Cache Read", cacheWriteLbl:"Cache Write", unsplitLbl:"Unsplit", outputLbl:"Output",
       exactTokens:"Exact Tokens", exactCredits:"Exact Credits", activityOnly:"Activity Only",
       license:"License", priceCatalog:"Price Catalog", models:"models", ratesDate:"Rates date",
       zeroPii:"Zero-PII · Local Only", generated:"Generated", noData:"No data",
-      day:"Day", callsShort:"Calls", tasksShort:"Tasks", creditsShort:"Credits"
+      day:"Day", callsShort:"Calls", tasksShort:"Tasks", creditsShort:"Credits",
+      undatedAll:"Usage without event dates appears in totals only.",
+      undatedFiltered:"Filtered by date; records without event dates are excluded."
     }
   };
   function t(k){ return (I18N[state.lang] && I18N[state.lang][k]) || k; }
@@ -299,12 +375,188 @@ a:hover{text-decoration:underline}
     var parts = row.creditTotals || row.creditsByTool;
     if (parts && parts.length) return parts.map(function(c){ return (c.toolName||c.toolId||"")+": "+numFull(c.creditsUsed)+" "+(c.creditUnitLabel||"")+(c.unknownCreditCount>0?" + ?":""); }).join(" · ");
     var n = row.totalCreditsUsed !== undefined ? row.totalCreditsUsed : row.creditsUsed;
-    return (n === null ? "—" : numFull(n||0))+(row.unknownCreditCount>0?" + ?":"");
+    var unk = (row.unknownCreditCount || 0) > 0;
+    if ((n === null || n === undefined || Number(n) === 0) && !unk) return "—";
+    return (n === null ? "—" : numFull(n||0))+(unk?" + ?":"");
+  }
+  function shortToolLabel(c){
+    return String(c.toolName||c.toolId||"").replace(/\s*\([^)]*\)\s*/g, " ").trim();
   }
   function coverageText(row){
     if (row.costCoverage === "partial") return state.lang === "zh" ? " · 部分用量未计价" : " · Partly unpriced";
     if (row.costCoverage === "none") return state.lang === "zh" ? " · 费用未知" : " · Cost unknown";
     return "";
+  }
+  function addDaysIso(dayIso, deltaDays){
+    var parts = String(dayIso).split("-");
+    var d = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + deltaDays));
+    return d.toISOString().slice(0, 10);
+  }
+  function anchorDayIso(){
+    var g = REPORT.generatedAt;
+    if (typeof g === "string" && /^\d{4}-\d{2}-\d{2}/.test(g)) return g.slice(0, 10);
+    return new Date().toISOString().slice(0, 10);
+  }
+  function presetBounds(preset){
+    var anchor = anchorDayIso();
+    if (preset === "today") return { from: anchor, to: anchor };
+    if (preset === "7d") return { from: addDaysIso(anchor, -6), to: anchor };
+    if (preset === "30d") return { from: addDaysIso(anchor, -29), to: anchor };
+    if (preset === "month") return { from: anchor.slice(0, 8) + "01", to: anchor };
+    return { from: null, to: null };
+  }
+  function roundNum(v, digits){
+    var m = Math.pow(10, digits);
+    return Math.round(v * m) / m;
+  }
+  function isCreditPrecision(p){
+    return p === "logged_credits" || p === "exact_credits";
+  }
+  function mergeCreditEntry(map, row){
+    if (!isCreditPrecision(row.precision)) return;
+    if (!(row.creditsUsed || row.unknownCreditCount || row.tasksCount || (row.creditsByTool && row.creditsByTool.length))) return;
+    var parts = row.creditsByTool && row.creditsByTool.length ? row.creditsByTool : [{
+      toolId: row.toolId, toolName: row.toolName, creditUnitLabel: row.creditUnitLabel || "",
+      creditsUsed: row.creditsUsed || 0, unpricedCredits: row.unpricedCredits || 0,
+      pricedCredits: row.pricedCredits || 0, unknownCreditCount: row.unknownCreditCount || 0
+    }];
+    parts.forEach(function(p){
+      if (!p.toolId) return;
+      var cur = map[p.toolId];
+      if (!cur) {
+        cur = {
+          toolId: p.toolId, toolName: p.toolName || row.toolName || p.toolId,
+          creditUnitLabel: p.creditUnitLabel || row.creditUnitLabel || "",
+          creditsUsed: 0, unpricedCredits: 0, pricedCredits: 0, unknownCreditCount: 0
+        };
+        map[p.toolId] = cur;
+      }
+      cur.creditsUsed += Number(p.creditsUsed) || 0;
+      cur.unpricedCredits += Number(p.unpricedCredits) || 0;
+      cur.pricedCredits += Number(p.pricedCredits) || 0;
+      cur.unknownCreditCount += Number(p.unknownCreditCount) || 0;
+    });
+  }
+  function finalizeCreditMap(map){
+    var list = Object.keys(map).map(function(k){ return map[k]; });
+    var unpriced = list.filter(function(c){ return c.unpricedCredits > 0 || c.unknownCreditCount > 0; });
+    return { creditsByTool: list, unpricedCreditsByTool: unpriced, totalCreditsUsed: list.length <= 1 ? (list[0] ? list[0].creditsUsed : 0) : null };
+  }
+  function computeCoverage(item, creditsByTool){
+    var pricedCredits = creditsByTool.reduce(function(s, c){ return s + (c.pricedCredits || 0); }, 0);
+    var hasUnpricedCredits = creditsByTool.some(function(c){ return (c.unpricedCredits || 0) > 0 || (c.unknownCreditCount || 0) > 0; });
+    var incomplete = (item.unpricedTokens || 0) > 0 || (item.unpricedActivityCount || 0) > 0 || hasUnpricedCredits;
+    if (!incomplete) return "full";
+    return (item.pricedTokens || 0) > 0 || (item.directCostCount || 0) > 0 || pricedCredits > 0 ? "partial" : "none";
+  }
+  function newBucket(extra){
+    var obj = {
+      sessionsCount:0, callsCount:0, tasksCount:0,
+      uncachedInputTokens:0, cacheReadTokens:0, cacheWriteTokens:0, outputTokens:0, unsplitTokens:0, reasoningTokens:0, totalTokens:0,
+      creditsUsed:0, unpricedCredits:0, pricedCredits:0, unknownCreditCount:0,
+      recordedUsd:0, estimatedUsd:0, actualUsd:0, actualCny:0, cacheSavedUsd:0, cacheSavedCny:0, uncachedBaselineUsd:0,
+      unpricedTokens:0, pricedTokens:0, unpricedActivityCount:0, directCostCount:0,
+      _credits: {}, _tools: {}
+    };
+    if (extra) Object.keys(extra).forEach(function(k){ obj[k] = extra[k]; });
+    return obj;
+  }
+  function addRowToBucket(b, row, usdToCny){
+    var fields = ["sessionsCount","callsCount","tasksCount","uncachedInputTokens","cacheReadTokens","cacheWriteTokens","outputTokens","unsplitTokens","reasoningTokens","totalTokens","creditsUsed","unpricedCredits","pricedCredits","unknownCreditCount","recordedUsd","estimatedUsd","cacheSavedUsd","uncachedBaselineUsd","unpricedTokens","pricedTokens","unpricedActivityCount","directCostCount"];
+    fields.forEach(function(f){ b[f] += Number(row[f]) || 0; });
+    if (row.toolName) b._tools[row.toolName] = true;
+    mergeCreditEntry(b._credits, row);
+    b.actualUsd = roundNum(b.recordedUsd + b.estimatedUsd, 4);
+    b.actualCny = roundNum((b.recordedUsd + b.estimatedUsd) * usdToCny, 2);
+    b.cacheSavedCny = roundNum(b.cacheSavedUsd * usdToCny, 2);
+  }
+  function finalizeBucket(b){
+    var cb = finalizeCreditMap(b._credits);
+    var out = Object.assign({}, b);
+    delete out._credits; delete out._tools;
+    out.tools = Object.keys(b._tools);
+    out.creditsByTool = cb.creditsByTool;
+    out.unpricedCreditsByTool = cb.unpricedCreditsByTool;
+    out.costCoverage = computeCoverage(out, cb.creditsByTool);
+    return out;
+  }
+  var _cachedKey = null, _cachedView = null;
+  function getActiveView(){
+    var from = state.dateFrom || null, to = state.dateTo || null;
+    var key = String(from || "") + "|" + String(to || "") + "|" + String(REPORT.generatedAt || "");
+    if (_cachedKey === key && _cachedView) return _cachedView;
+    var repRange = REPORT.dateRange || null;
+    var matchesReportRange = repRange && from === (repRange.from || null) && to === (repRange.to || null);
+    if ((!from && !to) || matchesReportRange) {
+      _cachedKey = key;
+      _cachedView = {
+        summary: REPORT.summary || {}, tools: REPORT.tools || [], vendors: REPORT.vendors || [],
+        models: REPORT.models || [], dailySeries: REPORT.dailySeries || [], filtered: Boolean(from || to)
+      };
+      return _cachedView;
+    }
+    var usdToCny = (REPORT.pricingCatalog && REPORT.pricingCatalog.usdToCny) || 7.15;
+    var inRange = function(day){ return day && (!from || day >= from) && (!to || day <= to); };
+    var notesByTool = {};
+    (REPORT.tools || []).forEach(function(tl){ notesByTool[(tl.toolId || "") + "|" + (tl.envId || "")] = tl.notes || ""; });
+    var toolMap = {}, vendorMap = {}, modelMap = {}, sumBucket = newBucket();
+    (REPORT.dailyBreakdown || []).forEach(function(row){
+      if (!inRange(row.day)) return;
+      if (from && to && from > to) return;
+      var tKey = (row.toolId || "") + "|" + (row.envId || "");
+      if (!toolMap[tKey]) {
+        toolMap[tKey] = newBucket({
+          toolId: row.toolId, toolName: row.toolName, envId: row.envId,
+          category: row.category, precision: row.precision, creditUnitLabel: row.creditUnitLabel || "",
+          notes: notesByTool[tKey] || ""
+        });
+      }
+      var vKey = row.vendor || "Other / Router";
+      if (!vendorMap[vKey]) vendorMap[vKey] = newBucket({ vendor: vKey });
+      var mId = row.matchedId || row.rawModel || "unknown";
+      var mKey = vKey + "|" + mId;
+      if (!modelMap[mKey]) modelMap[mKey] = newBucket({ rawModel: mId, matchedId: mId, matchedLabel: row.matchedLabel || mId, vendor: vKey });
+      addRowToBucket(toolMap[tKey], row, usdToCny);
+      addRowToBucket(vendorMap[vKey], row, usdToCny);
+      addRowToBucket(modelMap[mKey], row, usdToCny);
+      addRowToBucket(sumBucket, row, usdToCny);
+    });
+    var tools = Object.keys(toolMap).map(function(k){ return finalizeBucket(toolMap[k]); })
+      .sort(function(a,b){ return (b.totalTokens - a.totalTokens) || (b.tasksCount - a.tasksCount) || (b.callsCount - a.callsCount); });
+    var vendors = Object.keys(vendorMap).map(function(k){ return finalizeBucket(vendorMap[k]); })
+      .sort(function(a,b){ return (b.actualUsd - a.actualUsd) || (b.totalTokens - a.totalTokens); });
+    var models = Object.keys(modelMap).map(function(k){ return finalizeBucket(modelMap[k]); })
+      .sort(function(a,b){ return (b.totalTokens - a.totalTokens) || (b.actualUsd - a.actualUsd); });
+    var sumFin = finalizeBucket(sumBucket);
+    var sumCredits = finalizeCreditMap(sumBucket._credits);
+    var inputTok = sumFin.uncachedInputTokens + sumFin.cacheReadTokens + sumFin.cacheWriteTokens;
+    var detectedIds = {};
+    tools.forEach(function(tl){ if (tl.toolId) detectedIds[tl.toolId] = true; });
+    var summary = Object.assign({}, REPORT.summary || {}, sumFin, {
+      detectedToolCount: Object.keys(detectedIds).length,
+      toolEnvironmentCount: tools.length,
+      totalSessions: sumFin.sessionsCount,
+      totalCalls: tools.filter(function(tl){ return tl.precision !== "activity_only"; }).reduce(function(s,tl){ return s + (tl.callsCount || 0); }, 0),
+      totalTasks: tools.filter(function(tl){ return isCreditPrecision(tl.precision); }).reduce(function(s,tl){ return s + (tl.tasksCount || 0); }, 0),
+      activityRecords: tools.filter(function(tl){ return tl.precision === "activity_only"; }).reduce(function(s,tl){ return s + (tl.unpricedActivityCount || 0); }, 0),
+      totalCreditsUsed: sumCredits.totalCreditsUsed,
+      creditsByTool: sumCredits.creditsByTool,
+      unpricedCreditsByTool: sumCredits.unpricedCreditsByTool,
+      totalActualUsd: roundNum(sumFin.recordedUsd + sumFin.estimatedUsd, 2),
+      totalActualCny: roundNum((sumFin.recordedUsd + sumFin.estimatedUsd) * usdToCny, 2),
+      totalRecordedUsd: roundNum(sumFin.recordedUsd, 2),
+      totalEstimatedUsd: roundNum(sumFin.estimatedUsd, 2),
+      totalCacheSavedUsd: roundNum(sumFin.cacheSavedUsd, 2),
+      totalCacheSavedCny: roundNum(sumFin.cacheSavedUsd * usdToCny, 2),
+      cacheHitRatioPct: inputTok > 0 ? roundNum((sumFin.cacheReadTokens / inputTok) * 100, 1) : 0
+    });
+    var dailySeries = (REPORT.dailySeries || []).filter(function(d){
+      if (from && to && from > to) return false;
+      return inRange(d.day);
+    });
+    _cachedKey = key;
+    _cachedView = { summary: summary, tools: tools, vendors: vendors, models: models, dailySeries: dailySeries, filtered: true };
+    return _cachedView;
   }
 
   function el(tag, cls, text){
@@ -312,6 +564,26 @@ a:hover{text-decoration:underline}
     if (cls) e.className = cls;
     if (text !== undefined && text !== null) e.textContent = text;
     return e;
+  }
+
+  function renderDateBar(){
+    var info = document.getElementById("dateRangeInfo");
+    var fromEl = document.getElementById("dateFrom");
+    var toEl = document.getElementById("dateTo");
+    if (fromEl && fromEl.value !== (state.dateFrom || "")) fromEl.value = state.dateFrom || "";
+    if (toEl && toEl.value !== (state.dateTo || "")) toEl.value = state.dateTo || "";
+    document.querySelectorAll("#datePresets button").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-preset") === state.datePreset);
+    });
+    if (info) {
+      if (state.dateFrom && state.dateTo && state.dateFrom > state.dateTo) {
+        info.textContent = state.lang === "zh" ? "起始日期晚于结束日期" : "From > To";
+      } else if (state.dateFrom || state.dateTo) {
+        info.textContent = (state.dateFrom || "...") + " ~ " + (state.dateTo || "...");
+      } else {
+        info.textContent = t("pAll");
+      }
+    }
   }
 
   function renderCoverage(){
@@ -326,10 +598,19 @@ a:hover{text-decoration:underline}
     host.textContent = details.length ? label+" "+details.join(" · ") : label;
   }
 
-  function renderHero(){
-    var s = REPORT.summary || {};
+  function renderHero(view){
+    var s = view.summary || {};
     var host = document.getElementById("hero");
     host.innerHTML = "";
+    var activeDays = (view.dailySeries || []).length;
+    var dailyAvgVal = activeDays > 0 && s.costCoverage !== "none"
+      ? money((s.totalActualUsd || 0) / activeDays, (s.totalActualCny || 0) / activeDays) + t("perDay")
+      : numFull(activeDays) + " " + t("daysUnit");
+    var dailySub = numFull(activeDays) + " " + t("activeDays") + " · "
+      + numFull(s.detectedToolCount || 0) + " " + t("toolsUnit") + " · "
+      + numFull(s.totalCalls || 0) + " " + t("callsUnit")
+      + (s.totalTasks > 0 ? " · " + numFull(s.totalTasks) + " " + t("aigcUnit") : "")
+      + ((s.environmentsScanned || []).length ? " · " + s.environmentsScanned.join(", ") : "");
     var cards = [
       { cls:"cyan", label:t("kpiTokens"), value:num(s.totalTokens||0),
         sub: t("uncached")+" "+num(s.uncachedInputTokens||0)+" · "+t("cacheRead")+" "+num(s.cacheReadTokens||0)+" · "+t("cacheWriteLbl")+" "+num(s.cacheWriteTokens||0)+" · "+t("output")+" "+num(s.outputTokens||0)+" · "+t("unsplitLbl")+" "+num(s.unsplitTokens||0) },
@@ -338,10 +619,7 @@ a:hover{text-decoration:underline}
           (state.lang === "zh" ? "估值 " : "Estimated ")+money(s.totalEstimatedUsd)+coverageText(s) },
       { cls:"amber", label:t("kpiCache"), value:money(s.totalCacheSavedUsd||0, s.totalCacheSavedCny||0),
         sub: t("cacheHit")+" "+pct(s.cacheHitRatioPct||0) },
-      { cls:"purple", label:t("kpiCredits"), value:creditText(s),
-        sub: numFull(s.totalTasks||0)+" "+t("tasks") },
-      { cls:"cyan", label:t("kpiTools"), value:numFull(s.detectedToolCount||0),
-        sub: t("envs")+": "+((s.environmentsScanned||[]).join(", ")||"—")+" · "+numFull(REPORT.durationMs||0)+" ms" }
+      { cls:"purple", label:t("kpiDaily"), value:dailyAvgVal, sub: dailySub }
     ];
     cards.forEach(function(c){
       var k = el("div","kpi "+c.cls);
@@ -352,26 +630,57 @@ a:hover{text-decoration:underline}
     });
   }
 
-  function renderVendors(){
+  function renderCreditsBanner(view){
+    var banner = document.getElementById("creditsBanner");
+    var s = view.summary || {};
+    var parts = s.creditsByTool || [];
+    banner.innerHTML = "";
+    if (!parts.length) { banner.hidden = true; return; }
+    banner.hidden = false;
+    banner.appendChild(el("span","cbadge",t("aigcBadge")));
+    var items = el("div","citems");
+    parts.forEach(function(c){
+      var pill = el("span","cpill");
+      pill.appendChild(el("span",null,shortToolLabel(c)+":"));
+      pill.appendChild(el("b",null,numFull(c.creditsUsed||0)+(c.unknownCreditCount>0?" + ?":"")));
+      items.appendChild(pill);
+    });
+    banner.appendChild(items);
+    banner.appendChild(el("span","ctasks",numFull(s.totalTasks||0)+" "+t("tasks")));
+  }
+
+  function renderVendors(view){
     var host = document.getElementById("vendors");
     host.innerHTML = "";
-    var vendors = REPORT.vendors || [];
+    var vendors = view.vendors || [];
     document.getElementById("vendorCount").textContent = "("+vendors.length+")";
     if (!vendors.length){ host.appendChild(el("div","empty",t("noData"))); return; }
+    var totalUsdSum = vendors.reduce(function(s,x){ return s + (Number(x.actualUsd)||0); }, 0);
+    var totalTokSum = vendors.reduce(function(s,x){ return s + (Number(x.totalTokens)||0); }, 0);
     vendors.forEach(function(v){
       var card = el("div","vendor");
+      var sharePct = totalUsdSum > 0
+        ? ((Number(v.actualUsd)||0) / totalUsdSum) * 100
+        : (totalTokSum > 0 ? ((Number(v.totalTokens)||0) / totalTokSum) * 100 : 0);
       var name = el("div","vname");
       name.appendChild(el("span",null,v.vendor||"—"));
-      name.appendChild(el("span","vtok",num(v.totalTokens||0)+" tok"));
+      name.appendChild(el("span","vtok",num(v.totalTokens||0)+" tok · "+pct(sharePct)));
       card.appendChild(name);
+      var bar = el("div","vbar");
+      var fill = el("div","vfill");
+      fill.style.width = Math.max(sharePct > 0 ? 3 : 0, Math.min(100, Math.round(sharePct))) + "%";
+      bar.appendChild(fill);
+      card.appendChild(bar);
       var r1 = el("div","vrow");
       r1.appendChild(el("span",null,t("value")));
       r1.appendChild(el("b",null,money(v.costCoverage === "none" ? null : v.actualUsd, v.actualCny)+coverageText(v)));
       card.appendChild(r1);
-      var r2 = el("div","vrow");
-      r2.appendChild(el("span",null,t("credits")));
-      r2.appendChild(el("b",null,creditText(v)));
-      card.appendChild(r2);
+      if ((v.creditsByTool && v.creditsByTool.length > 0) || (v.creditsUsed || 0) > 0 || (v.unknownCreditCount || 0) > 0) {
+        var r2 = el("div","vrow");
+        r2.appendChild(el("span",null,t("credits")));
+        r2.appendChild(el("b",null,creditText(v)));
+        card.appendChild(r2);
+      }
       var r3 = el("div","vrow");
       r3.appendChild(el("span",null,t("calls")+" / "+t("tasksLbl")));
       r3.appendChild(el("b",null,numFull(v.callsCount||0)+" / "+numFull(v.tasksCount||0)));
@@ -424,7 +733,7 @@ a:hover{text-decoration:underline}
           state.toolSort.dir = c.num ? "desc" : "asc";
         }
         renderToolHead();
-        renderToolBody();
+        renderToolBody(getActiveView());
       });
       head.appendChild(th);
     });
@@ -451,10 +760,10 @@ a:hover{text-decoration:underline}
     });
   }
 
-  function renderToolBody(){
+  function renderToolBody(view){
     var body = document.getElementById("toolBody");
     body.innerHTML = "";
-    var tools = filterTools(REPORT.tools || []);
+    var tools = filterTools((view || getActiveView()).tools || []);
     tools = sortTools(tools);
     document.getElementById("toolCount").textContent = "("+tools.length+")";
     if (!tools.length){
@@ -498,10 +807,10 @@ a:hover{text-decoration:underline}
     cols.forEach(function(c){ head.appendChild(el("th", c.num ? "num" : "", c.label)); });
   }
 
-  function renderModelBody(){
+  function renderModelBody(view){
     var body = document.getElementById("modelBody");
     body.innerHTML = "";
-    var models = (REPORT.models || []).slice(0,30);
+    var models = ((view || getActiveView()).models || []).slice(0,30);
     document.getElementById("modelCount").textContent = "("+models.length+")";
     if (!models.length){
       var tr = el("tr"); var td = el("td","empty",t("noData")); td.colSpan = 10; tr.appendChild(td); body.appendChild(tr); return;
@@ -525,14 +834,15 @@ a:hover{text-decoration:underline}
     });
   }
 
-  function renderChart(){
+  function renderChart(view){
     var host = document.getElementById("chart");
     var axis = document.getElementById("chartAxis");
     host.innerHTML = ""; axis.innerHTML = "";
     var dailyCoverage = document.getElementById("dailyCoverage");
     dailyCoverage.hidden = !(REPORT.summary || {}).hasUndatedUsage;
-    dailyCoverage.textContent = state.lang === "zh" ? "部分用量缺少事件日期，仅纳入总计。" : "Usage without event dates appears in totals only.";
-    var series = (REPORT.dailySeries || []).slice(-30);
+    dailyCoverage.textContent = view.filtered ? t("undatedFiltered") : t("undatedAll");
+    var allSeries = view.dailySeries || [];
+    var series = view.filtered ? allSeries : allSeries.slice(-60);
     document.getElementById("dailyCount").textContent = "("+series.length+")";
     if (!series.length){ host.appendChild(el("div","empty",t("noData"))); return; }
     var max = 0;
@@ -547,9 +857,12 @@ a:hover{text-decoration:underline}
       var tip = el("div","tip");
       var r1 = el("div","trow"); r1.appendChild(el("span",null,t("day"))); r1.appendChild(el("b",null,d.day||"")); tip.appendChild(r1);
       var r2 = el("div","trow"); r2.appendChild(el("span",null,t("tokens"))); r2.appendChild(el("b",null,numFull(d.totalTokens||0))); tip.appendChild(r2);
-      var r3 = el("div","trow"); r3.appendChild(el("span",null,t("callsShort"))); r3.appendChild(el("b",null,numFull(d.callsCount||0))); tip.appendChild(r3);
-      var r4 = el("div","trow"); r4.appendChild(el("span",null,t("tasksShort"))); r4.appendChild(el("b",null,numFull(d.tasksCount||0))); tip.appendChild(r4);
-      var r5 = el("div","trow"); r5.appendChild(el("span",null,t("creditsShort"))); r5.appendChild(el("b",null,creditText(d))); tip.appendChild(r5);
+      var r3 = el("div","trow"); r3.appendChild(el("span",null,t("value"))); r3.appendChild(el("b",null,money(d.costCoverage==="none"?null:d.knownUsd, d.actualCny))); tip.appendChild(r3);
+      var r4 = el("div","trow"); r4.appendChild(el("span",null,t("callsShort"))); r4.appendChild(el("b",null,numFull(d.callsCount||0))); tip.appendChild(r4);
+      if ((d.tasksCount||0) > 0 || (d.creditsByTool && d.creditsByTool.length)) {
+        var r5 = el("div","trow"); r5.appendChild(el("span",null,t("tasksShort"))); r5.appendChild(el("b",null,numFull(d.tasksCount||0))); tip.appendChild(r5);
+        var r6 = el("div","trow"); r6.appendChild(el("span",null,t("creditsShort"))); r6.appendChild(el("b",null,creditText(d))); tip.appendChild(r6);
+      }
       col.appendChild(tip);
       host.appendChild(col);
     });
@@ -590,18 +903,44 @@ a:hover{text-decoration:underline}
   }
 
   function renderAll(){
+    var view = getActiveView();
     applyI18n();
+    renderDateBar();
     renderCoverage();
-    renderHero();
-    renderVendors();
+    renderHero(view);
+    renderCreditsBanner(view);
+    renderVendors(view);
     renderToolHead();
-    renderToolBody();
+    renderToolBody(view);
     renderModelHead();
-    renderModelBody();
-    renderChart();
+    renderModelBody(view);
+    renderChart(view);
     renderFooter();
   }
 
+  document.getElementById("datePresets").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-preset]"); if (!b) return;
+    var preset = b.getAttribute("data-preset");
+    state.datePreset = preset;
+    var bounds = presetBounds(preset);
+    state.dateFrom = bounds.from;
+    state.dateTo = bounds.to;
+    renderAll();
+  });
+  function onCustomDate(){
+    var f = document.getElementById("dateFrom").value || null;
+    var to = document.getElementById("dateTo").value || null;
+    state.dateFrom = f;
+    state.dateTo = to;
+    state.datePreset = (f || to) ? "custom" : "all";
+    renderAll();
+  }
+  document.getElementById("dateFrom").addEventListener("change", onCustomDate);
+  document.getElementById("dateTo").addEventListener("change", onCustomDate);
+  document.getElementById("dateReset").addEventListener("click", function(){
+    state.datePreset = "all"; state.dateFrom = null; state.dateTo = null;
+    renderAll();
+  });
   document.getElementById("langSeg").addEventListener("click", function(e){
     var b = e.target.closest("button[data-lang]"); if (!b) return;
     state.lang = b.getAttribute("data-lang");
@@ -618,7 +957,7 @@ a:hover{text-decoration:underline}
     var b = e.target.closest("button[data-filter]"); if (!b) return;
     state.toolFilter = b.getAttribute("data-filter");
     this.querySelectorAll("button").forEach(function(x){ x.classList.toggle("active", x === b); });
-    renderToolBody();
+    renderToolBody(getActiveView());
   });
 
   renderAll();
@@ -626,7 +965,7 @@ a:hover{text-decoration:underline}
 </script>
 </body>
 </html>`;
-  if (refreshToken) html = html.replace('</body>', `<button id="radar-refresh" type="button" style="position:fixed;right:18px;bottom:18px;padding:10px">⟳ 重新扫描 / Rescan</button><script>
+  if (refreshToken) html = html.replace('</body>', `<button id="radar-refresh" type="button" style="position:fixed;right:20px;bottom:20px;padding:9px 16px;border-radius:999px;background:rgba(18,26,43,.92);color:#e6edf7;border:1px solid #2f4266;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(10px);z-index:60">⟳ 重新扫描 / Rescan</button><script>
 document.getElementById('radar-refresh').addEventListener('click', async function(){
   this.disabled = true;
   try { const response = await fetch('/api/refresh', {method:'POST', headers:{'x-radar-refresh':'${refreshToken}'}, credentials:'same-origin'});
