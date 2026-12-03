@@ -8,6 +8,7 @@
 [![Tests](https://img.shields.io/badge/tests-78%2F78%20passing-22C55E?style=flat-square)](./test)
 [![License: MIT](https://img.shields.io/badge/license-MIT%20Core-F59E0B?style=flat-square)](./package.json)
 [![Live Benchmark](https://img.shields.io/badge/benchmark-%26%20pricing-0EA5E9?style=flat-square)](https://kestreldevtools.site/radar.html)
+[![HOL Guard](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Daugustfu-droid%252Fagent-usage-radar%26metric%3Drelease)](https://hol.org/registry/plugins/augustfu-droid%2Fagent-usage-radar?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=augustfu-droid%2Fagent-usage-radar&ref=plugin-author-5dc237a4)
 
 [![Agent Usage Radar — Local AI Agent Token & AIGC Credit Auditor](https://kestreldevtools.site/media/agent-radar-promo-banner.png)](https://kestreldevtools.site/radar.html)
 
