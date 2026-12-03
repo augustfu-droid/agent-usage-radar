@@ -18,6 +18,7 @@
   "files": [
     "bin/",
     "src/",
+    "themes/",
     "Agent-Radar-UI.cmd",
     "Agent-Radar.command"
   ],

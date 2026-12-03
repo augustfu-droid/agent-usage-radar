@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { projectPublicReport } from '../utils/sanitize.mjs';
+import { loadLocalThemePacks, validateThemePack } from '../themes/theme-packs.mjs';
 const CSP = '<!--RADAR_CSP-->';
 export function dashboardCsp(html) {
   const hashes = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((m) =>
@@ -17,12 +18,16 @@ function safeJsonEmbed(obj) {
     .replace(/<\/script/gi, "<\\/script");
 }
 
-export function renderHtmlDashboard(report, { refreshToken } = {}) {
+export function renderHtmlDashboard(report, { refreshToken, customThemes } = {}) {
   const data = safeJsonEmbed(projectPublicReport(report));
+  const rawPacks = Array.isArray(customThemes) ? customThemes : loadLocalThemePacks();
+  const safePacks = safeJsonEmbed(rawPacks.map(validateThemePack).filter(Boolean));
   if (refreshToken !== undefined && !/^[a-f0-9]{64}$/.test(refreshToken)) throw new Error('UI_CONFIG_INVALID');
+  const fabBottom = refreshToken ? '66px' : '20px';
+  const drawerBottom = refreshToken ? '114px' : '68px';
 
   let html = `<!DOCTYPE html>
-<html lang="zh" data-lang="zh" data-currency="usd">
+<html lang="zh" data-lang="zh" data-currency="usd" data-theme="auto" data-fx="none">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -34,30 +39,139 @@ ${CSP}
   --cyan:#38bdf8; --green:#22c55e; --amber:#f59e0b; --purple:#a855f7;
   --text:#e6edf7; --muted:#8ba0bf; --dim:#5b6f8c;
   --radius:14px;
+  --g1:rgba(56,189,248,.11); --g2:rgba(168,85,247,.11); --g3:rgba(34,197,94,.08);
+  --shadow:0 8px 30px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme: light){
+  html[data-theme="auto"]{
+    --bg:#f4f7fb; --card:#ffffff; --card2:#eef3f9; --border:#d5dfec;
+    --cyan:#0284c7; --green:#16a34a; --amber:#d97706; --purple:#7c3aed;
+    --text:#0f172a; --muted:#475569; --dim:#64748b;
+    --g1:rgba(2,132,199,.08); --g2:rgba(124,58,237,.07); --g3:rgba(22,163,74,.06);
+    --shadow:0 8px 26px rgba(15,23,42,.08);
+  }
+}
+html[data-theme="light"]{
+  --bg:#f4f7fb; --card:#ffffff; --card2:#eef3f9; --border:#d5dfec;
+  --cyan:#0284c7; --green:#16a34a; --amber:#d97706; --purple:#7c3aed;
+  --text:#0f172a; --muted:#475569; --dim:#64748b;
+  --g1:rgba(2,132,199,.08); --g2:rgba(124,58,237,.07); --g3:rgba(22,163,74,.06);
+  --shadow:0 8px 26px rgba(15,23,42,.08);
+}
+html[data-theme="cyberpunk"]{
+  --bg:#070312; --card:#120826; --card2:#0b0419; --border:#3f1869;
+  --cyan:#00f5d4; --green:#39ff14; --amber:#fcee0a; --purple:#ff2a85;
+  --text:#f8f4ff; --muted:#c4a8e8; --dim:#8463b3;
+  --radius:10px;
+  --g1:rgba(0,245,212,.14); --g2:rgba(255,42,133,.16); --g3:rgba(252,238,10,.08);
+  --shadow:0 0 28px rgba(255,42,133,.18);
+}
+html[data-theme="anime-sky"]{
+  --bg:#10132e; --card:#181e45; --card2:#131738; --border:#35407c;
+  --cyan:#60a5fa; --green:#34d399; --amber:#fde047; --purple:#f472b6;
+  --text:#f5f7ff; --muted:#b8c3f0; --dim:#7c8ac7;
+  --radius:16px;
+  --g1:rgba(96,165,250,.18); --g2:rgba(244,114,182,.16); --g3:rgba(253,224,71,.10);
+  --shadow:0 10px 30px rgba(16,19,46,.45);
+}
+html[data-theme="sakura-moe"]{
+  --bg:#fff5f9; --card:#ffffff; --card2:#ffeaf2; --border:#f7c5da;
+  --cyan:#ec4899; --green:#10b981; --amber:#f59e0b; --purple:#a855f7;
+  --text:#3b182c; --muted:#864b6b; --dim:#b37a99;
+  --radius:18px;
+  --g1:rgba(244,114,182,.16); --g2:rgba(192,132,252,.14); --g3:rgba(251,191,36,.10);
+  --shadow:0 10px 28px rgba(236,72,153,.12);
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(56,189,248,.10), transparent 60%),
-    radial-gradient(1000px 500px at 90% 0%, rgba(168,85,247,.10), transparent 55%),
-    radial-gradient(900px 500px at 50% 110%, rgba(34,197,94,.08), transparent 60%),
+    radial-gradient(1200px 600px at 10% -10%, var(--g1), transparent 60%),
+    radial-gradient(1000px 500px at 90% 0%, var(--g2), transparent 55%),
+    radial-gradient(900px 500px at 50% 110%, var(--g3), transparent 60%),
     var(--bg);
   color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
   font-size:14px; line-height:1.5; min-height:100vh;
   -webkit-font-smoothing:antialiased;
+  transition:background-color .2s ease,color .2s ease;
 }
-.wrap{max-width:1360px;margin:0 auto;padding:20px 22px 60px}
+html[data-fx="scanlines"] body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:2;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px);
+}
+html[data-fx="sparkles"] body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.45;
+  background-image:
+    radial-gradient(2px 2px at 14% 22%, #fff, transparent),
+    radial-gradient(2px 2px at 32% 68%, var(--amber), transparent),
+    radial-gradient(2.5px 2.5px at 78% 18%, var(--purple), transparent),
+    radial-gradient(2px 2px at 88% 74%, var(--cyan), transparent),
+    radial-gradient(1.5px 1.5px at 54% 40%, #fff, transparent);
+}
+html[data-fx="sakura"] body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.38;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%23f472b6' fill-opacity='0.35'%3E%3Cpath d='M28 24c6-8 14-4 10 4-4 7-14 6-10-4z'/%3E%3Cpath d='M122 52c7-7 13-1 8 6-5 6-14 3-8-6z'/%3E%3Cpath d='M68 118c6-8 14-3 9 5-4 7-14 5-9-5z'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-fx="grid"] body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.25;
+  background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);
+  background-size:36px 36px;
+}
+.wrap{position:relative;z-index:3;max-width:1360px;margin:0 auto;padding:20px 22px 84px}
 .topbar{
   position:sticky;top:0;z-index:50;
   display:flex;align-items:center;gap:14px;flex-wrap:wrap;
   padding:14px 18px;margin:0 0 22px;
-  background:rgba(18,26,43,.72);
+  background:color-mix(in srgb, var(--card) 84%, transparent);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border:1px solid var(--border);border-radius:var(--radius);
-  box-shadow:0 8px 30px rgba(0,0,0,.35);
+  box-shadow:var(--shadow);
 }
+.theme-fab{
+  position:fixed;right:20px;bottom:${fabBottom};z-index:62;
+  padding:9px 16px;border-radius:999px;
+  background:color-mix(in srgb, var(--card) 94%, transparent);
+  color:var(--text);border:1px solid var(--border);
+  font-size:12.5px;font-weight:700;cursor:pointer;
+  box-shadow:var(--shadow);backdrop-filter:blur(12px);
+  display:inline-flex;align-items:center;gap:6px;transition:transform .14s ease,border-color .14s ease;
+}
+.theme-fab:hover{transform:translateY(-1px);border-color:var(--cyan)}
+.theme-drawer{
+  position:fixed;right:20px;bottom:${drawerBottom};z-index:65;
+  width:316px;max-width:calc(100vw - 32px);max-height:72vh;overflow-y:auto;
+  background:color-mix(in srgb, var(--card) 96%, transparent);
+  border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);backdrop-filter:blur(16px);
+  padding:14px;display:flex;flex-direction:column;gap:10px;
+}
+.theme-drawer[hidden]{display:none}
+.td-head{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:13px}
+.td-close{appearance:none;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:15px;padding:2px 6px}
+.td-close:hover{color:var(--text)}
+.td-list{display:grid;gap:7px}
+.td-item{
+  display:flex;align-items:center;gap:9px;width:100%;
+  background:var(--card2);border:1px solid var(--border);border-radius:10px;
+  padding:8px 10px;cursor:pointer;color:var(--text);font-family:inherit;font-size:12.5px;text-align:left;
+  transition:border-color .15s ease,transform .12s ease;
+}
+.td-item:hover{border-color:var(--cyan)}
+.td-item.active{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset}
+.td-swatches{display:inline-flex;gap:3px;flex-shrink:0}
+.td-sw{width:11px;height:11px;border-radius:50%;border:1px solid rgba(128,128,128,.35)}
+.td-name{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td-del{appearance:none;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px}
+.td-del:hover{color:#ef4444}
+.td-actions{display:flex;gap:8px;padding-top:4px;border-top:1px solid var(--border)}
+.td-actions button{
+  flex:1;appearance:none;font-family:inherit;cursor:pointer;
+  background:var(--card2);border:1px solid var(--border);color:var(--text);
+  padding:7px 8px;border-radius:9px;font-size:11.5px;font-weight:600;
+}
+.td-actions button:hover{border-color:var(--cyan);color:var(--cyan)}
+.td-msg{font-size:11px;color:var(--muted)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px}
 .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
 .brand small{color:var(--muted);font-weight:500;font-size:12px}
@@ -119,8 +233,8 @@ body{
 .credits-bar .ctasks{margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 .credits-bar .ctoggle{color:var(--purple);font-size:11.5px;font-weight:600;white-space:nowrap}
 .credits-detail{
-  border-top:1px solid rgba(168,85,247,.22);padding:12px 14px 14px;
-  background:rgba(11,15,25,.42);display:grid;gap:12px;
+  border-top:1px solid color-mix(in srgb, var(--purple) 26%, transparent);padding:12px 14px 14px;
+  background:color-mix(in srgb, var(--bg) 55%, transparent);display:grid;gap:12px;
 }
 .cdtool{
   background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;
@@ -132,13 +246,13 @@ body{
 .cdtool-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
 .cdmodels{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
 .cdmodel{
-  background:rgba(18,26,43,.8);border:1px solid rgba(34,48,74,.75);border-radius:8px;padding:8px 10px;
+  background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;
 }
 .cdmodel-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
 .cdmodel-name{font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cdmodel-val{color:var(--amber);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cdmodel-sub{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
-.cdmodel-bar{height:3px;border-radius:999px;background:rgba(34,48,74,.75);overflow:hidden;margin-top:6px}
+.cdmodel-bar{height:3px;border-radius:999px;background:color-mix(in srgb, var(--border) 85%, transparent);overflow:hidden;margin-top:6px}
 .cdmodel-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--amber),var(--purple))}
 .cdnote{font-size:11.5px;color:var(--dim)}
 .hero{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px}
@@ -146,13 +260,13 @@ body{
 @media(max-width:520px){.hero{grid-template-columns:1fr}}
 .kpi{
   position:relative;overflow:hidden;
-  background:linear-gradient(160deg,rgba(18,26,43,.95),rgba(15,22,38,.95));
+  background:linear-gradient(160deg,var(--card),var(--card2));
   border:1px solid var(--border);border-radius:var(--radius);
   padding:16px 16px 14px;
-  box-shadow:0 6px 24px rgba(0,0,0,.28);
+  box-shadow:var(--shadow);
 }
 .kpi::before{content:"";position:absolute;inset:0;border-radius:var(--radius);padding:1px;
-  background:linear-gradient(135deg,rgba(56,189,248,.35),transparent 40%,transparent 60%,rgba(168,85,247,.30));
+  background:linear-gradient(135deg,color-mix(in srgb, var(--cyan) 38%, transparent),transparent 40%,transparent 60%,color-mix(in srgb, var(--purple) 34%, transparent));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
 .kpi .label{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
@@ -169,56 +283,56 @@ body{
 .section h2 .count{color:var(--dim);font-weight:500;font-size:12px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
 .vendors{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.vendor{background:linear-gradient(160deg,rgba(18,26,43,.95),rgba(15,22,38,.95));border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+.vendor{background:linear-gradient(160deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:var(--radius);padding:14px}
 .vendor .vname{font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .vendor .vname .vtok{color:var(--cyan);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .vendor .vrow{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
 .vendor .vrow b{color:var(--text);font-weight:600}
-.vendor .vbar{height:4px;border-radius:999px;background:rgba(34,48,74,.75);overflow:hidden;margin-top:10px}
+.vendor .vbar{height:4px;border-radius:999px;background:color-mix(in srgb, var(--border) 80%, transparent);overflow:hidden;margin-top:10px}
 .vendor .vfill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--purple))}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.tag{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.10);color:var(--cyan);border:1px solid rgba(56,189,248,.25);font-weight:600}
-.tag.purple{background:rgba(168,85,247,.10);color:var(--purple);border-color:rgba(168,85,247,.25)}
-.tag.green{background:rgba(34,197,94,.10);color:var(--green);border-color:rgba(34,197,94,.25)}
-.tag.amber{background:rgba(245,158,11,.10);color:var(--amber);border-color:rgba(245,158,11,.25)}
+.tag{font-size:10.5px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb, var(--cyan) 12%, transparent);color:var(--cyan);border:1px solid color-mix(in srgb, var(--cyan) 30%, transparent);font-weight:600}
+.tag.purple{background:color-mix(in srgb, var(--purple) 12%, transparent);color:var(--purple);border-color:color-mix(in srgb, var(--purple) 30%, transparent)}
+.tag.green{background:color-mix(in srgb, var(--green) 12%, transparent);color:var(--green);border-color:color-mix(in srgb, var(--green) 30%, transparent)}
+.tag.amber{background:color-mix(in srgb, var(--amber) 12%, transparent);color:var(--amber);border-color:color-mix(in srgb, var(--amber) 30%, transparent)}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .filters button{
   appearance:none;font-family:inherit;cursor:pointer;
   background:var(--card2);border:1px solid var(--border);color:var(--muted);
   padding:6px 13px;border-radius:999px;font-size:12px;font-weight:600;transition:all .16s;
 }
-.filters button:hover{color:var(--text);border-color:#2f4266}
-.filters button.active{background:linear-gradient(135deg,rgba(56,189,248,.20),rgba(168,85,247,.20));color:#fff;border-color:rgba(56,189,248,.45)}
+.filters button:hover{color:var(--text);border-color:var(--cyan)}
+.filters button.active{background:linear-gradient(135deg,color-mix(in srgb, var(--cyan) 22%, transparent),color-mix(in srgb, var(--purple) 22%, transparent));color:var(--text);border-color:var(--cyan)}
 .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
 table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:900px}
 thead th{
-  position:sticky;top:0;background:#0f1626;color:var(--muted);
+  position:sticky;top:0;background:var(--card2);color:var(--muted);
   text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;
   padding:11px 12px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;
 }
 thead th:hover{color:var(--text)}
 thead th .arrow{color:var(--cyan);margin-left:4px;font-size:10px}
-tbody td{padding:10px 12px;border-bottom:1px solid rgba(34,48,74,.55);vertical-align:middle;font-variant-numeric:tabular-nums}
+tbody td{padding:10px 12px;border-bottom:1px solid color-mix(in srgb, var(--border) 60%, transparent);vertical-align:middle;font-variant-numeric:tabular-nums}
 tbody tr:last-child td{border-bottom:0}
-tbody tr:hover{background:rgba(56,189,248,.04)}
+tbody tr:hover{background:color-mix(in srgb, var(--cyan) 6%, transparent)}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .pill{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:999px;font-weight:600;border:1px solid}
-.pill.env{background:rgba(56,189,248,.10);color:var(--cyan);border-color:rgba(56,189,248,.25)}
-.pill.env.wsl{background:rgba(168,85,247,.10);color:var(--purple);border-color:rgba(168,85,247,.25)}
-.pill.prec{background:rgba(34,197,94,.10);color:var(--green);border-color:rgba(34,197,94,.25)}
-.pill.prec.credits{background:rgba(245,158,11,.10);color:var(--amber);border-color:rgba(245,158,11,.25)}
-.pill.prec.activity{background:rgba(139,160,191,.10);color:var(--muted);border-color:rgba(139,160,191,.25)}
+.pill.env{background:color-mix(in srgb, var(--cyan) 12%, transparent);color:var(--cyan);border-color:color-mix(in srgb, var(--cyan) 30%, transparent)}
+.pill.env.wsl{background:color-mix(in srgb, var(--purple) 12%, transparent);color:var(--purple);border-color:color-mix(in srgb, var(--purple) 30%, transparent)}
+.pill.prec{background:color-mix(in srgb, var(--green) 12%, transparent);color:var(--green);border-color:color-mix(in srgb, var(--green) 30%, transparent)}
+.pill.prec.credits{background:color-mix(in srgb, var(--amber) 12%, transparent);color:var(--amber);border-color:color-mix(in srgb, var(--amber) 30%, transparent)}
+.pill.prec.activity{background:color-mix(in srgb, var(--muted) 12%, transparent);color:var(--muted);border-color:color-mix(in srgb, var(--muted) 30%, transparent)}
 .muted{color:var(--muted)}
 .dim{color:var(--dim)}
 .chart{display:flex;align-items:flex-end;gap:4px;height:200px;padding:14px 6px 0;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);overflow-x:auto}
 .bar-col{flex:1 1 0;min-width:8px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative;cursor:pointer}
-.bar-col .bar{width:100%;max-width:34px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--cyan),rgba(56,189,248,.35));transition:filter .15s;min-height:2px}
-.bar-col:hover .bar{filter:brightness(1.35)}
+.bar-col .bar{width:100%;max-width:34px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--cyan),color-mix(in srgb, var(--cyan) 35%, transparent));transition:filter .15s;min-height:2px}
+.bar-col:hover .bar{filter:brightness(1.2)}
 .bar-col .tip{
   position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
-  background:#0a1220;border:1px solid var(--border);border-radius:8px;padding:8px 10px;
+  background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;
   font-size:11px;white-space:nowrap;color:var(--text);pointer-events:none;opacity:0;transition:opacity .15s;
-  box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:20;font-variant-numeric:tabular-nums;
+  box-shadow:var(--shadow);z-index:20;font-variant-numeric:tabular-nums;
 }
 .bar-col:hover .tip{opacity:1}
 .bar-col .tip b{color:var(--cyan)}
@@ -320,7 +434,20 @@ a:hover{text-decoration:underline}
   <div class="footer" id="footer"></div>
 </div>
 
+<button id="themeFab" class="theme-fab" type="button" aria-expanded="false">🎨 <span data-i18n="themeBtn">皮肤 / Themes</span></button>
+<div id="themeDrawer" class="theme-drawer" role="dialog" aria-label="Theme Packs" hidden>
+  <div class="td-head"><span data-i18n="themeTitle">主题与可安装皮肤包</span><button type="button" class="td-close" id="themeClose" aria-label="Close">✕</button></div>
+  <div class="td-list" id="themeList"></div>
+  <div class="td-actions">
+    <button type="button" id="themeImportBtn" data-i18n="themeImport">+ 安装皮肤包 (.json)</button>
+    <button type="button" id="themeExportBtn" data-i18n="themeExport">⬇ 导出模板</button>
+    <input type="file" id="themeImportInput" accept=".json,application/json" hidden />
+  </div>
+  <div class="td-msg" id="themeMsg"></div>
+</div>
+
 <script id="radar-data" type="application/json">${data}</script>
+<script id="radar-themes" type="application/json">${safePacks}</script>
 <script>
 (function(){
   "use strict";
@@ -355,7 +482,8 @@ a:hover{text-decoration:underline}
       zeroPii:"零 PII · 仅本地", generated:"生成于", noData:"暂无数据",
       day:"日期", callsShort:"调用", tasksShort:"任务", creditsShort:"积分",
       undatedAll:"部分用量缺少事件日期，仅纳入总计。",
-      undatedFiltered:"当前按日期过滤；缺少事件日期的记录未计入。"
+      undatedFiltered:"当前按日期过滤；缺少事件日期的记录未计入。",
+      themeBtn:"皮肤", themeTitle:"主题与可安装皮肤包", themeImport:"+ 安装皮肤包 (.json)", themeExport:"⬇ 导出模板"
     },
     en: {
       secVendors:"Vendor Breakdown", secTools:"Tool Leaderboard", secModels:"Top Models Cross-Tool", secDaily:"Daily Activity",
@@ -375,7 +503,8 @@ a:hover{text-decoration:underline}
       zeroPii:"Zero-PII · Local Only", generated:"Generated", noData:"No data",
       day:"Day", callsShort:"Calls", tasksShort:"Tasks", creditsShort:"Credits",
       undatedAll:"Usage without event dates appears in totals only.",
-      undatedFiltered:"Filtered by date; records without event dates are excluded."
+      undatedFiltered:"Filtered by date; records without event dates are excluded.",
+      themeBtn:"Themes", themeTitle:"Themes & Installable Packs", themeImport:"+ Install Pack (.json)", themeExport:"⬇ Export Template"
     }
   };
   function t(k){ return (I18N[state.lang] && I18N[state.lang][k]) || k; }
@@ -1054,6 +1183,7 @@ a:hover{text-decoration:underline}
     renderModelBody(view);
     renderChart(view);
     renderFooter();
+    renderThemeDrawer();
   }
 
   document.getElementById("datePresets").addEventListener("click", function(e){
@@ -1098,12 +1228,191 @@ a:hover{text-decoration:underline}
     renderToolBody(getActiveView());
   });
 
+  var BUILTIN_THEMES = [
+    { id:"auto", name:"Auto (System)", nameZh:"跟随系统 (自动)", fx:"none", swatches:["#0b0f19","#f4f7fb","#38bdf8"] },
+    { id:"dark", name:"Midnight FinOps", nameZh:"暗夜 FinOps", fx:"none", swatches:["#0b0f19","#121a2b","#38bdf8"] },
+    { id:"light", name:"Daylight Clean", nameZh:"极简浅色", fx:"none", swatches:["#f4f7fb","#ffffff","#0284c7"] },
+    { id:"cyberpunk", name:"Cyberpunk Neon", nameZh:"赛博朋克 2077", fx:"scanlines", swatches:["#070312","#ff2a85","#00f5d4"] },
+    { id:"anime-sky", name:"Anime Starlight", nameZh:"星海动漫", fx:"sparkles", swatches:["#10132e","#60a5fa","#f472b6"] },
+    { id:"sakura-moe", name:"Sakura Moe", nameZh:"樱花美少女", fx:"sakura", swatches:["#fff5f9","#ec4899","#a855f7"] }
+  ];
+  var THEME_VAR_KEYS = ["--bg","--card","--card2","--border","--cyan","--green","--amber","--purple","--text","--muted","--dim","--radius"];
+  var SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/;
+  var SAFE_RADIUS = /^\d{1,2}px$/;
+  var SAFE_FX = { none:1, scanlines:1, sparkles:1, sakura:1, grid:1 };
+  var EMBEDDED_PACKS = [];
+  try { EMBEDDED_PACKS = JSON.parse((document.getElementById("radar-themes") || {}).textContent || "[]"); } catch(e){ EMBEDDED_PACKS = []; }
+
+  function sanitizePack(raw){
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    if (raw.schema !== "agent-radar-theme-v1") return null;
+    if (typeof raw.id !== "string" || !/^[a-z0-9][a-z0-9_-]{1,39}$/.test(raw.id)) return null;
+    if (BUILTIN_THEMES.some(function(b){ return b.id === raw.id; })) return null;
+    var name = String(raw.name || "").trim().slice(0, 40);
+    if (!name) return null;
+    var nameZh = String(raw.nameZh || name).trim().slice(0, 40);
+    if (!raw.vars || typeof raw.vars !== "object") return null;
+    var vars = {};
+    for (var i = 0; i < THEME_VAR_KEYS.length; i++){
+      var k = THEME_VAR_KEYS[i];
+      if (!Object.prototype.hasOwnProperty.call(raw.vars, k)) continue;
+      var v = String(raw.vars[k] || "").trim();
+      if (k === "--radius" ? !SAFE_RADIUS.test(v) : !SAFE_COLOR.test(v)) return null;
+      vars[k] = v;
+    }
+    if (!vars["--bg"] || !vars["--card"] || !vars["--text"]) return null;
+    return {
+      schema: "agent-radar-theme-v1", id: raw.id, name: name, nameZh: nameZh,
+      colorScheme: raw.colorScheme === "light" ? "light" : "dark",
+      fx: SAFE_FX[raw.fx] ? raw.fx : "none",
+      vars: vars,
+      swatches: [vars["--bg"], vars["--cyan"] || vars["--purple"] || vars["--text"], vars["--purple"] || vars["--card"]]
+    };
+  }
+  function loadStoredPacks(){
+    try {
+      var list = JSON.parse(localStorage.getItem("radar_custom_themes_v1") || "[]");
+      return Array.isArray(list) ? list.map(sanitizePack).filter(Boolean) : [];
+    } catch(e){ return []; }
+  }
+  function saveStoredPacks(list){
+    try { localStorage.setItem("radar_custom_themes_v1", JSON.stringify(list)); } catch(e){}
+  }
+  function allThemes(){
+    var seen = {}, res = [];
+    BUILTIN_THEMES.forEach(function(b){ seen[b.id] = 1; res.push(Object.assign({ builtin:true }, b)); });
+    EMBEDDED_PACKS.map(sanitizePack).filter(Boolean).forEach(function(p){ if (!seen[p.id]) { seen[p.id] = 1; res.push(Object.assign({ localFolder:true }, p)); } });
+    loadStoredPacks().forEach(function(p){ if (!seen[p.id]) { seen[p.id] = 1; res.push(Object.assign({ installed:true }, p)); } });
+    return res;
+  }
+  var activeThemeId = "auto";
+  try { activeThemeId = localStorage.getItem("radar_theme_id") || "auto"; } catch(e){ activeThemeId = "auto"; }
+
+  function applyTheme(id){
+    var list = allThemes();
+    var found = list.find(function(x){ return x.id === id; }) || list[0];
+    activeThemeId = found.id;
+    try { localStorage.setItem("radar_theme_id", activeThemeId); } catch(e){}
+    var root = document.documentElement;
+    THEME_VAR_KEYS.forEach(function(k){ root.style.removeProperty(k); });
+    if (found.builtin) {
+      root.setAttribute("data-theme", found.id);
+    } else {
+      root.setAttribute("data-theme", found.colorScheme === "light" ? "light" : "dark");
+      Object.keys(found.vars || {}).forEach(function(k){ root.style.setProperty(k, found.vars[k]); });
+    }
+    root.setAttribute("data-fx", found.fx || "none");
+    renderThemeDrawer();
+  }
+  function renderThemeDrawer(){
+    var host = document.getElementById("themeList");
+    if (!host) return;
+    host.innerHTML = "";
+    allThemes().forEach(function(th){
+      var row = el("button","td-item"+(th.id === activeThemeId ? " active" : ""));
+      row.type = "button";
+      var sw = el("span","td-swatches");
+      (th.swatches || []).slice(0,3).forEach(function(col){
+        var dot = el("span","td-sw");
+        dot.style.background = col;
+        sw.appendChild(dot);
+      });
+      row.appendChild(sw);
+      row.appendChild(el("span","td-name", state.lang === "zh" ? (th.nameZh || th.name) : th.name));
+      if (th.installed) {
+        var del = el("span","td-del","✕");
+        del.setAttribute("title", state.lang === "zh" ? "卸载皮肤包" : "Uninstall pack");
+        del.addEventListener("click", function(ev){
+          ev.stopPropagation();
+          var next = loadStoredPacks().filter(function(p){ return p.id !== th.id; });
+          saveStoredPacks(next);
+          if (activeThemeId === th.id) applyTheme("auto"); else renderThemeDrawer();
+        });
+        row.appendChild(del);
+      }
+      row.addEventListener("click", function(){ applyTheme(th.id); });
+      host.appendChild(row);
+    });
+  }
+  var themeFab = document.getElementById("themeFab");
+  var themeDrawer = document.getElementById("themeDrawer");
+  var themeMsg = document.getElementById("themeMsg");
+  function setDrawerOpen(open){
+    if (!themeDrawer || !themeFab) return;
+    themeDrawer.hidden = !open;
+    themeFab.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) renderThemeDrawer();
+  }
+  if (themeFab) themeFab.addEventListener("click", function(){ setDrawerOpen(themeDrawer.hidden); });
+  var themeClose = document.getElementById("themeClose");
+  if (themeClose) themeClose.addEventListener("click", function(){ setDrawerOpen(false); });
+  document.addEventListener("click", function(e){
+    if (themeDrawer && !themeDrawer.hidden && !themeDrawer.contains(e.target) && e.target !== themeFab && !themeFab.contains(e.target)) {
+      setDrawerOpen(false);
+    }
+  });
+  var importBtn = document.getElementById("themeImportBtn");
+  var importInput = document.getElementById("themeImportInput");
+  if (importBtn && importInput) {
+    importBtn.addEventListener("click", function(){ importInput.value = ""; importInput.click(); });
+    importInput.addEventListener("change", function(){
+      var file = importInput.files && importInput.files[0];
+      if (!file) return;
+      if (file.size > 32768) { themeMsg.textContent = state.lang === "zh" ? "皮肤包过大 (最大 32KB)" : "Theme pack too large (max 32KB)"; return; }
+      var reader = new FileReader();
+      reader.onload = function(){
+        try {
+          var pack = sanitizePack(JSON.parse(String(reader.result || "")));
+          if (!pack) { themeMsg.textContent = state.lang === "zh" ? "皮肤包格式或颜色不合法" : "Invalid theme pack schema or colors"; return; }
+          var list = loadStoredPacks().filter(function(p){ return p.id !== pack.id; });
+          list.push(pack);
+          saveStoredPacks(list);
+          themeMsg.textContent = (state.lang === "zh" ? "已安装皮肤包：" : "Installed pack: ") + (state.lang === "zh" ? pack.nameZh : pack.name);
+          applyTheme(pack.id);
+        } catch(err){
+          themeMsg.textContent = state.lang === "zh" ? "JSON 解析失败" : "Invalid JSON file";
+        }
+      };
+      reader.readAsText(file);
+    });
+  }
+  var exportBtn = document.getElementById("themeExportBtn");
+  if (exportBtn) {
+    exportBtn.addEventListener("click", function(){
+      var tpl = {
+        schema: "agent-radar-theme-v1",
+        id: "my-custom-pack",
+        name: "My Custom Theme",
+        nameZh: "我的自定义皮肤",
+        colorScheme: "dark",
+        fx: "sparkles",
+        vars: {
+          "--bg":"#0c0716","--card":"#160e29","--card2":"#110a21","--border":"#3b2166",
+          "--cyan":"#39ff14","--green":"#22c55e","--amber":"#ff9e00","--purple":"#a855f7",
+          "--text":"#f3e8ff","--muted":"#b8a3d9","--dim":"#7c65a6","--radius":"14px"
+        }
+      };
+      var blob = new Blob([JSON.stringify(tpl, null, 2)], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "my-custom.radar-theme.json";
+      a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+      themeMsg.textContent = state.lang === "zh" ? "已导出皮肤包模板（亦可放入 ~/.agent-radar/themes/ 自动加载）" : "Template exported (also auto-loads from ~/.agent-radar/themes/)";
+    });
+  }
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: light)");
+    if (mq && mq.addEventListener) mq.addEventListener("change", function(){ if (activeThemeId === "auto") applyTheme("auto"); });
+  }
+
+  applyTheme(activeThemeId);
   renderAll();
 })();
 </script>
 </body>
 </html>`;
-  if (refreshToken) html = html.replace('</body>', `<button id="radar-refresh" type="button" style="position:fixed;right:20px;bottom:20px;padding:9px 16px;border-radius:999px;background:rgba(18,26,43,.92);color:#e6edf7;border:1px solid #2f4266;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(10px);z-index:60">⟳ 重新扫描 / Rescan</button><script>
+  if (refreshToken) html = html.replace('</body>', `<button id="radar-refresh" type="button" style="position:fixed;right:20px;bottom:20px;padding:9px 16px;border-radius:999px;background:var(--card);color:var(--text);border:1px solid var(--border);font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);backdrop-filter:blur(10px);z-index:60">⟳ 重新扫描 / Rescan</button><script>
 document.getElementById('radar-refresh').addEventListener('click', async function(){
   this.disabled = true;
   try { const response = await fetch('/api/refresh', {method:'POST', headers:{'x-radar-refresh':'${refreshToken}'}, credentials:'same-origin'});
