@@ -1,0 +1,22 @@
+{
+  "schema": "agent-radar-theme-v1",
+  "id": "neon-eva-01",
+  "name": "EVA-01 Neon",
+  "nameZh": "初号机霓虹",
+  "colorScheme": "dark",
+  "fx": "scanlines",
+  "vars": {
+    "--bg": "#0c0716",
+    "--card": "#160e29",
+    "--card2": "#110a21",
+    "--border": "#3b2166",
+    "--cyan": "#39ff14",
+    "--green": "#22c55e",
+    "--amber": "#ff9e00",
+    "--purple": "#a855f7",
+    "--text": "#f3e8ff",
+    "--muted": "#b8a3d9",
+    "--dim": "#7c65a6",
+    "--radius": "12px"
+  }
+}
