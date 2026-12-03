@@ -47,8 +47,10 @@ function New-RadarIcon {
 $script:nodeProc = $null
 function Start-RadarServer {
   Stop-RadarServer
+  $nodeCmd = (Get-Command node -ErrorAction SilentlyContinue).Source
+  if (-not $nodeCmd) { $nodeCmd = 'node' }
   $psi = New-Object System.Diagnostics.ProcessStartInfo
-  $psi.FileName = 'node'
+  $psi.FileName = $nodeCmd
   $psi.Arguments = "`"$cliPath`" ui --port $Port --no-open"
   $psi.WorkingDirectory = $repoRoot
   $psi.UseShellExecute = $false
