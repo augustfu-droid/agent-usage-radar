@@ -18,7 +18,7 @@ const ALLOWED_VARS = [
 const SAFE_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/;
 const SAFE_RADIUS_RE = /^\d{1,2}px$/;
 const SAFE_ID_RE = /^[a-z0-9][a-z0-9_-]{1,39}$/;
-const ALLOWED_FX = new Set(['none', 'scanlines', 'sparkles', 'sakura', 'grid']);
+const ALLOWED_FX = new Set(['none', 'scanlines', 'sparkles', 'sakura', 'grid', 'ink']);
 
 export function getThemesDir() {
   return path.join(getRadarHomeDir(), 'themes');
@@ -28,7 +28,7 @@ export function validateThemePack(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   if (raw.schema !== 'agent-radar-theme-v1') return null;
   if (typeof raw.id !== 'string' || !SAFE_ID_RE.test(raw.id)) return null;
-  if (['auto', 'dark', 'light', 'cyberpunk', 'anime-sky', 'sakura-moe'].includes(raw.id)) return null;
+  if (['auto', 'dark', 'light', 'cyberpunk', 'anime-sky', 'sakura-moe', 'guofeng-ink', 'tang-gold', 'matcha-zen', 'vaporwave'].includes(raw.id)) return null;
   const name = sanitizeText(String(raw.name || '')).trim().slice(0, 40);
   if (!name) return null;
   const nameZh = sanitizeText(String(raw.nameZh || name)).trim().slice(0, 40);

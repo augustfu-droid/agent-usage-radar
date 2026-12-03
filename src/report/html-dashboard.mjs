@@ -82,6 +82,38 @@ html[data-theme="sakura-moe"]{
   --g1:rgba(244,114,182,.16); --g2:rgba(192,132,252,.14); --g3:rgba(251,191,36,.10);
   --shadow:0 10px 28px rgba(236,72,153,.12);
 }
+html[data-theme="guofeng-ink"]{
+  --bg:#faf5ea; --card:#fffdf8; --card2:#f3ead8; --border:#dfd0b4;
+  --cyan:#2a8c76; --green:#3d7a5a; --amber:#b8860b; --purple:#c24136;
+  --text:#2c241b; --muted:#6e5e4b; --dim:#9b8b76;
+  --radius:12px;
+  --g1:rgba(42,140,118,.10); --g2:rgba(194,65,54,.09); --g3:rgba(184,134,11,.08);
+  --shadow:0 8px 26px rgba(44,36,27,.09);
+}
+html[data-theme="tang-gold"]{
+  --bg:#1c0c12; --card:#2a121b; --card2:#220e16; --border:#592737;
+  --cyan:#f5c451; --green:#34d399; --amber:#fb923c; --purple:#f43f5e;
+  --text:#fdf4e7; --muted:#d9b8a8; --dim:#9d7668;
+  --radius:14px;
+  --g1:rgba(245,196,81,.15); --g2:rgba(244,63,94,.16); --g3:rgba(251,146,60,.10);
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+}
+html[data-theme="matcha-zen"]{
+  --bg:#f3f7f0; --card:#ffffff; --card2:#e7f0e2; --border:#c8dcc0;
+  --cyan:#2f6f4e; --green:#15803d; --amber:#c98a2e; --purple:#d9778b;
+  --text:#1d2e22; --muted:#516b58; --dim:#7c9482;
+  --radius:16px;
+  --g1:rgba(47,111,78,.10); --g2:rgba(217,119,139,.09); --g3:rgba(201,138,46,.07);
+  --shadow:0 8px 24px rgba(29,46,34,.08);
+}
+html[data-theme="vaporwave"]{
+  --bg:#14092a; --card:#211042; --card2:#190c33; --border:#4c2585;
+  --cyan:#00f0ff; --green:#2ee6a6; --amber:#ffd166; --purple:#ff6b9d;
+  --text:#fdf2ff; --muted:#d2b4f2; --dim:#8f6cb8;
+  --radius:12px;
+  --g1:rgba(0,240,255,.15); --g2:rgba(255,107,157,.18); --g3:rgba(255,209,102,.10);
+  --shadow:0 0 28px rgba(255,107,157,.18);
+}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
@@ -117,6 +149,10 @@ html[data-fx="grid"] body::after{
   content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.25;
   background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);
   background-size:36px 36px;
+}
+html[data-fx="ink"] body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.28;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23c24136' stroke-opacity='0.22' stroke-width='1.5'%3E%3Ccircle cx='170' cy='46' r='16'/%3E%3Cpath d='M32 180 Q75 130 120 155 T200 110' stroke='%232a8c76'/%3E%3C/g%3E%3Ccircle cx='164' cy='40' r='3' fill='%23c24136' fill-opacity='0.28'/%3E%3Ccircle cx='176' cy='50' r='2.5' fill='%23c24136' fill-opacity='0.24'/%3E%3C/svg%3E");
 }
 .wrap{position:relative;z-index:3;max-width:1360px;margin:0 auto;padding:20px 22px 84px}
 .topbar{
@@ -1229,17 +1265,21 @@ a:hover{text-decoration:underline}
   });
 
   var BUILTIN_THEMES = [
-    { id:"auto", name:"Auto (System)", nameZh:"跟随系统 (自动)", fx:"none", swatches:["#0b0f19","#f4f7fb","#38bdf8"] },
-    { id:"dark", name:"Midnight FinOps", nameZh:"暗夜 FinOps", fx:"none", swatches:["#0b0f19","#121a2b","#38bdf8"] },
-    { id:"light", name:"Daylight Clean", nameZh:"极简浅色", fx:"none", swatches:["#f4f7fb","#ffffff","#0284c7"] },
-    { id:"cyberpunk", name:"Cyberpunk Neon", nameZh:"赛博朋克 2077", fx:"scanlines", swatches:["#070312","#ff2a85","#00f5d4"] },
-    { id:"anime-sky", name:"Anime Starlight", nameZh:"星海动漫", fx:"sparkles", swatches:["#10132e","#60a5fa","#f472b6"] },
-    { id:"sakura-moe", name:"Sakura Moe", nameZh:"樱花美少女", fx:"sakura", swatches:["#fff5f9","#ec4899","#a855f7"] }
+    { id:"auto", name:"Auto (System)", nameZh:"🌗 跟随系统 (自动)", fx:"none", swatches:["#0b0f19","#f4f7fb","#38bdf8"] },
+    { id:"dark", name:"Midnight FinOps", nameZh:"🌌 暗夜 FinOps", fx:"none", swatches:["#0b0f19","#121a2b","#38bdf8"] },
+    { id:"light", name:"Daylight Clean", nameZh:"☀️ 极简浅色", fx:"none", swatches:["#f4f7fb","#ffffff","#0284c7"] },
+    { id:"cyberpunk", name:"Cyberpunk Neon", nameZh:"⚡ 赛博朋克 2077", fx:"scanlines", swatches:["#070312","#ff2a85","#00f5d4"] },
+    { id:"anime-sky", name:"Anime Starlight", nameZh:"✨ 星海动漫", fx:"sparkles", swatches:["#10132e","#60a5fa","#f472b6"] },
+    { id:"sakura-moe", name:"Sakura Moe", nameZh:"🌸 樱花美少女", fx:"sakura", swatches:["#fff5f9","#ec4899","#a855f7"] },
+    { id:"guofeng-ink", name:"Classical Ink Beauty", nameZh:"🏮 古典美人 · 水墨丹青", fx:"ink", swatches:["#faf5ea","#c24136","#2a8c76"] },
+    { id:"tang-gold", name:"Tang Dynasty Gold", nameZh:"👑 盛唐霓裳 · 鎏金朱砂", fx:"sparkles", swatches:["#1c0c12","#f5c451","#f43f5e"] },
+    { id:"matcha-zen", name:"Kyoto Matcha Zen", nameZh:"🍵 京都抹茶 · 清新治愈", fx:"none", swatches:["#f3f7f0","#2f6f4e","#d9778b"] },
+    { id:"vaporwave", name:"Vaporwave Sunset", nameZh:"🌆 蒸汽波 · 落日霓虹", fx:"grid", swatches:["#14092a","#ff6b9d","#00f0ff"] }
   ];
   var THEME_VAR_KEYS = ["--bg","--card","--card2","--border","--cyan","--green","--amber","--purple","--text","--muted","--dim","--radius"];
   var SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/;
   var SAFE_RADIUS = /^\d{1,2}px$/;
-  var SAFE_FX = { none:1, scanlines:1, sparkles:1, sakura:1, grid:1 };
+  var SAFE_FX = { none:1, scanlines:1, sparkles:1, sakura:1, grid:1, ink:1 };
   var EMBEDDED_PACKS = [];
   try { EMBEDDED_PACKS = JSON.parse((document.getElementById("radar-themes") || {}).textContent || "[]"); } catch(e){ EMBEDDED_PACKS = []; }
 
