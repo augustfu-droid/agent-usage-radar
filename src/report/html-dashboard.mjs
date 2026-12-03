@@ -98,6 +98,22 @@ html[data-theme="tang-gold"]{
   --g1:rgba(245,196,81,.15); --g2:rgba(244,63,94,.16); --g3:rgba(251,146,60,.10);
   --shadow:0 10px 30px rgba(0,0,0,.45);
 }
+html[data-theme="versailles-rose"]{
+  --bg:#fbf6f1; --card:#ffffff; --card2:#f6ece4; --border:#e4cfc0;
+  --cyan:#9f2b48; --green:#2f7a62; --amber:#b68d40; --purple:#5c4b8a;
+  --text:#2f1d24; --muted:#785863; --dim:#a68892;
+  --radius:16px;
+  --g1:rgba(159,43,72,.10); --g2:rgba(182,141,64,.12); --g3:rgba(92,75,138,.08);
+  --shadow:0 10px 28px rgba(159,43,72,.10);
+}
+html[data-theme="nordic-aurora"]{
+  --bg:#0d1522; --card:#142136; --card2:#101a2b; --border:#273e61;
+  --cyan:#7dd3fc; --green:#34d399; --amber:#fcd34d; --purple:#e879f9;
+  --text:#f0f7ff; --muted:#9bb5d4; --dim:#647fa3;
+  --radius:16px;
+  --g1:rgba(125,211,252,.16); --g2:rgba(232,121,249,.14); --g3:rgba(52,211,153,.13);
+  --shadow:0 10px 30px rgba(0,0,0,.42);
+}
 html[data-theme="matcha-zen"]{
   --bg:#f3f7f0; --card:#ffffff; --card2:#e7f0e2; --border:#c8dcc0;
   --cyan:#2f6f4e; --green:#15803d; --amber:#c98a2e; --purple:#d9778b;
@@ -1273,6 +1289,8 @@ a:hover{text-decoration:underline}
     { id:"sakura-moe", name:"Sakura Moe", nameZh:"🌸 樱花美少女", fx:"sakura", swatches:["#fff5f9","#ec4899","#a855f7"] },
     { id:"guofeng-ink", name:"Classical Ink Beauty", nameZh:"🏮 古典美人 · 水墨丹青", fx:"ink", swatches:["#faf5ea","#c24136","#2a8c76"] },
     { id:"tang-gold", name:"Tang Dynasty Gold", nameZh:"👑 盛唐霓裳 · 鎏金朱砂", fx:"sparkles", swatches:["#1c0c12","#f5c451","#f43f5e"] },
+    { id:"versailles-rose", name:"Versailles Rose (Euro)", nameZh:"🌹 欧洲古典美人 · 凡尔赛玫瑰", fx:"sakura", swatches:["#fbf6f1","#9f2b48","#b68d40"] },
+    { id:"nordic-aurora", name:"Nordic Muse Aurora", nameZh:"❄️ 北欧仙女 · 冰川极光", fx:"sparkles", swatches:["#0d1522","#7dd3fc","#e879f9"] },
     { id:"matcha-zen", name:"Kyoto Matcha Zen", nameZh:"🍵 京都抹茶 · 清新治愈", fx:"none", swatches:["#f3f7f0","#2f6f4e","#d9778b"] },
     { id:"vaporwave", name:"Vaporwave Sunset", nameZh:"🌆 蒸汽波 · 落日霓虹", fx:"grid", swatches:["#14092a","#ff6b9d","#00f0ff"] }
   ];
