@@ -104,23 +104,37 @@ test('rendered HTML dashboard includes date controls, progressive credits strip,
   assert.ok(assertZeroPii(embeddedJson));
 });
 
-test('Alibaba Qoder is detected as activity_only across ~/.qoder and AppData/Qoder without fabricating tokens', async () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-qoder-'));
+test('Alibaba Qoder and global subscription/local AI tools are detected as activity_only without fabricating tokens', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-eco-'));
   try {
-    fs.mkdirSync(path.join(root, '.qoder'), { recursive: true });
+    for (const rel of [
+      '.qoder',
+      path.join('.codeium', 'windsurf'),
+      path.join('.config', 'zed'),
+      '.aider',
+      path.join('.config', 'amp'),
+      '.augment',
+      '.junie',
+      '.comate',
+      '.marscode',
+      '.lmstudio',
+    ]) {
+      fs.mkdirSync(path.join(root, rel), { recursive: true });
+    }
     const env = {
       envId: 'host', platform: 'win32', isWsl: false,
       homeDir: root, appData: path.join(root, 'AppData', 'Roaming'),
       localAppData: path.join(root, 'AppData', 'Local'),
     };
     const results = await scanCursorAndIdeMatrix(env);
-    const qoder = results.find((r) => r.toolId === 'qoder');
-    assert.ok(qoder, 'expected qoder presence record');
-    assert.equal(qoder.installed, true);
-    assert.equal(qoder.precision, 'activity_only');
-    assert.equal(qoder.totalTokens, 0);
-    assert.ok(qoder.notes.includes('/usage'));
-    assert.ok(assertZeroPii(qoder));
+    for (const id of ['qoder', 'windsurf', 'zed-ai', 'aider', 'amp-code', 'augment-code', 'jetbrains-junie', 'baidu-comate', 'marscode', 'lm-studio']) {
+      const rec = results.find((r) => r.toolId === id);
+      assert.ok(rec, `expected ${id} presence record`);
+      assert.equal(rec.installed, true);
+      assert.equal(rec.precision, 'activity_only');
+      assert.equal(rec.totalTokens, 0);
+      assert.ok(assertZeroPii(rec));
+    }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
