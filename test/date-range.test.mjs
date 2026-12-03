@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import { createToolAccumulator } from '../src/adapters/_base.mjs';
+import { scanCursorAndIdeMatrix } from '../src/adapters/doubao-trae-universal.mjs';
 import { validateDateRange, aggregateRecords } from '../src/engine/scan-all.mjs';
 import { projectPublicReport, assertZeroPii } from '../src/utils/sanitize.mjs';
 import { renderHtmlDashboard, dashboardCsp } from '../src/report/html-dashboard.mjs';
@@ -100,4 +102,26 @@ test('rendered HTML dashboard includes date controls, progressive credits strip,
   assert.equal(/script-src 'unsafe-inline'/.test(csp), false);
   const embeddedJson = html.match(/<script id="radar-data" type="application\/json">([\s\S]*?)<\/script>/)[1];
   assert.ok(assertZeroPii(embeddedJson));
+});
+
+test('Alibaba Qoder is detected as activity_only across ~/.qoder and AppData/Qoder without fabricating tokens', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-qoder-'));
+  try {
+    fs.mkdirSync(path.join(root, '.qoder'), { recursive: true });
+    const env = {
+      envId: 'host', platform: 'win32', isWsl: false,
+      homeDir: root, appData: path.join(root, 'AppData', 'Roaming'),
+      localAppData: path.join(root, 'AppData', 'Local'),
+    };
+    const results = await scanCursorAndIdeMatrix(env);
+    const qoder = results.find((r) => r.toolId === 'qoder');
+    assert.ok(qoder, 'expected qoder presence record');
+    assert.equal(qoder.installed, true);
+    assert.equal(qoder.precision, 'activity_only');
+    assert.equal(qoder.totalTokens, 0);
+    assert.ok(qoder.notes.includes('/usage'));
+    assert.ok(assertZeroPii(qoder));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

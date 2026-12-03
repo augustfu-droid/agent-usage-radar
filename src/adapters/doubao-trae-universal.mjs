@@ -186,6 +186,17 @@ export function scanCursorAndIdeMatrix(env) {
       paths: [path.join(env.homeDir, '.lingma')],
     },
     {
+      toolId: 'qoder',
+      toolName: '阿里 Qoder (IDE & CLI)',
+      category: 'ide',
+      paths: [
+        path.join(env.homeDir, '.qoder'),
+        env.appData ? path.join(env.appData, 'Qoder') : '',
+        env.platform !== 'darwin' && env.localAppData ? path.join(env.localAppData, 'Qoder') : '',
+      ],
+      hint: 'Subscription/credit-based; check /usage in Qoder CLI or Qoder web dashboard for exact cloud credits',
+    },
+    {
       toolId: 'gemini-cli',
       toolName: 'Google Gemini CLI',
       category: 'cli',
