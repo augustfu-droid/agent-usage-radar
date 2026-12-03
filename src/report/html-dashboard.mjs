@@ -58,78 +58,6 @@ html[data-theme="light"]{
   --g1:rgba(2,132,199,.08); --g2:rgba(124,58,237,.07); --g3:rgba(22,163,74,.06);
   --shadow:0 8px 26px rgba(15,23,42,.08);
 }
-html[data-theme="cyberpunk"]{
-  --bg:#070312; --card:#120826; --card2:#0b0419; --border:#3f1869;
-  --cyan:#00f5d4; --green:#39ff14; --amber:#fcee0a; --purple:#ff2a85;
-  --text:#f8f4ff; --muted:#c4a8e8; --dim:#8463b3;
-  --radius:10px;
-  --g1:rgba(0,245,212,.14); --g2:rgba(255,42,133,.16); --g3:rgba(252,238,10,.08);
-  --shadow:0 0 28px rgba(255,42,133,.18);
-}
-html[data-theme="anime-sky"]{
-  --bg:#10132e; --card:#181e45; --card2:#131738; --border:#35407c;
-  --cyan:#60a5fa; --green:#34d399; --amber:#fde047; --purple:#f472b6;
-  --text:#f5f7ff; --muted:#b8c3f0; --dim:#7c8ac7;
-  --radius:16px;
-  --g1:rgba(96,165,250,.18); --g2:rgba(244,114,182,.16); --g3:rgba(253,224,71,.10);
-  --shadow:0 10px 30px rgba(16,19,46,.45);
-}
-html[data-theme="sakura-moe"]{
-  --bg:#fff5f9; --card:#ffffff; --card2:#ffeaf2; --border:#f7c5da;
-  --cyan:#ec4899; --green:#10b981; --amber:#f59e0b; --purple:#a855f7;
-  --text:#3b182c; --muted:#864b6b; --dim:#b37a99;
-  --radius:18px;
-  --g1:rgba(244,114,182,.16); --g2:rgba(192,132,252,.14); --g3:rgba(251,191,36,.10);
-  --shadow:0 10px 28px rgba(236,72,153,.12);
-}
-html[data-theme="guofeng-ink"]{
-  --bg:#faf5ea; --card:#fffdf8; --card2:#f3ead8; --border:#dfd0b4;
-  --cyan:#2a8c76; --green:#3d7a5a; --amber:#b8860b; --purple:#c24136;
-  --text:#2c241b; --muted:#6e5e4b; --dim:#9b8b76;
-  --radius:12px;
-  --g1:rgba(42,140,118,.10); --g2:rgba(194,65,54,.09); --g3:rgba(184,134,11,.08);
-  --shadow:0 8px 26px rgba(44,36,27,.09);
-}
-html[data-theme="tang-gold"]{
-  --bg:#1c0c12; --card:#2a121b; --card2:#220e16; --border:#592737;
-  --cyan:#f5c451; --green:#34d399; --amber:#fb923c; --purple:#f43f5e;
-  --text:#fdf4e7; --muted:#d9b8a8; --dim:#9d7668;
-  --radius:14px;
-  --g1:rgba(245,196,81,.15); --g2:rgba(244,63,94,.16); --g3:rgba(251,146,60,.10);
-  --shadow:0 10px 30px rgba(0,0,0,.45);
-}
-html[data-theme="versailles-rose"]{
-  --bg:#fbf6f1; --card:#ffffff; --card2:#f6ece4; --border:#e4cfc0;
-  --cyan:#9f2b48; --green:#2f7a62; --amber:#b68d40; --purple:#5c4b8a;
-  --text:#2f1d24; --muted:#785863; --dim:#a68892;
-  --radius:16px;
-  --g1:rgba(159,43,72,.10); --g2:rgba(182,141,64,.12); --g3:rgba(92,75,138,.08);
-  --shadow:0 10px 28px rgba(159,43,72,.10);
-}
-html[data-theme="nordic-aurora"]{
-  --bg:#0d1522; --card:#142136; --card2:#101a2b; --border:#273e61;
-  --cyan:#7dd3fc; --green:#34d399; --amber:#fcd34d; --purple:#e879f9;
-  --text:#f0f7ff; --muted:#9bb5d4; --dim:#647fa3;
-  --radius:16px;
-  --g1:rgba(125,211,252,.16); --g2:rgba(232,121,249,.14); --g3:rgba(52,211,153,.13);
-  --shadow:0 10px 30px rgba(0,0,0,.42);
-}
-html[data-theme="matcha-zen"]{
-  --bg:#f3f7f0; --card:#ffffff; --card2:#e7f0e2; --border:#c8dcc0;
-  --cyan:#2f6f4e; --green:#15803d; --amber:#c98a2e; --purple:#d9778b;
-  --text:#1d2e22; --muted:#516b58; --dim:#7c9482;
-  --radius:16px;
-  --g1:rgba(47,111,78,.10); --g2:rgba(217,119,139,.09); --g3:rgba(201,138,46,.07);
-  --shadow:0 8px 24px rgba(29,46,34,.08);
-}
-html[data-theme="vaporwave"]{
-  --bg:#14092a; --card:#211042; --card2:#190c33; --border:#4c2585;
-  --cyan:#00f0ff; --green:#2ee6a6; --amber:#ffd166; --purple:#ff6b9d;
-  --text:#fdf2ff; --muted:#d2b4f2; --dim:#8f6cb8;
-  --radius:12px;
-  --g1:rgba(0,240,255,.15); --g2:rgba(255,107,157,.18); --g3:rgba(255,209,102,.10);
-  --shadow:0 0 28px rgba(255,107,157,.18);
-}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
@@ -1281,18 +1209,9 @@ a:hover{text-decoration:underline}
   });
 
   var BUILTIN_THEMES = [
-    { id:"auto", name:"Auto (System)", nameZh:"🌗 跟随系统 (自动)", fx:"none", swatches:["#0b0f19","#f4f7fb","#38bdf8"] },
-    { id:"dark", name:"Midnight FinOps", nameZh:"🌌 暗夜 FinOps", fx:"none", swatches:["#0b0f19","#121a2b","#38bdf8"] },
-    { id:"light", name:"Daylight Clean", nameZh:"☀️ 极简浅色", fx:"none", swatches:["#f4f7fb","#ffffff","#0284c7"] },
-    { id:"cyberpunk", name:"Cyberpunk Neon", nameZh:"⚡ 赛博朋克 2077", fx:"scanlines", swatches:["#070312","#ff2a85","#00f5d4"] },
-    { id:"anime-sky", name:"Anime Starlight", nameZh:"✨ 星海动漫", fx:"sparkles", swatches:["#10132e","#60a5fa","#f472b6"] },
-    { id:"sakura-moe", name:"Sakura Moe", nameZh:"🌸 樱花美少女", fx:"sakura", swatches:["#fff5f9","#ec4899","#a855f7"] },
-    { id:"guofeng-ink", name:"Classical Ink Beauty", nameZh:"🏮 古典美人 · 水墨丹青", fx:"ink", swatches:["#faf5ea","#c24136","#2a8c76"] },
-    { id:"tang-gold", name:"Tang Dynasty Gold", nameZh:"👑 盛唐霓裳 · 鎏金朱砂", fx:"sparkles", swatches:["#1c0c12","#f5c451","#f43f5e"] },
-    { id:"versailles-rose", name:"Versailles Rose (Euro)", nameZh:"🌹 欧洲古典美人 · 凡尔赛玫瑰", fx:"sakura", swatches:["#fbf6f1","#9f2b48","#b68d40"] },
-    { id:"nordic-aurora", name:"Nordic Muse Aurora", nameZh:"❄️ 北欧仙女 · 冰川极光", fx:"sparkles", swatches:["#0d1522","#7dd3fc","#e879f9"] },
-    { id:"matcha-zen", name:"Kyoto Matcha Zen", nameZh:"🍵 京都抹茶 · 清新治愈", fx:"none", swatches:["#f3f7f0","#2f6f4e","#d9778b"] },
-    { id:"vaporwave", name:"Vaporwave Sunset", nameZh:"🌆 蒸汽波 · 落日霓虹", fx:"grid", swatches:["#14092a","#ff6b9d","#00f0ff"] }
+    { id:"auto", name:"Auto (System)", nameZh:"🌗 跟随系统", fx:"none", swatches:["#0b0f19","#f4f7fb","#38bdf8"] },
+    { id:"dark", name:"Dark", nameZh:"🌌 深色模式", fx:"none", swatches:["#0b0f19","#121a2b","#38bdf8"] },
+    { id:"light", name:"Light", nameZh:"☀️ 浅色模式", fx:"none", swatches:["#f4f7fb","#ffffff","#0284c7"] }
   ];
   var THEME_VAR_KEYS = ["--bg","--card","--card2","--border","--cyan","--green","--amber","--purple","--text","--muted","--dim","--radius"];
   var SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/;

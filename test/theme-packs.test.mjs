@@ -16,7 +16,9 @@ test('validateThemePack accepts valid theme packs and rejects CSS injection or b
   assert.equal(valid.fx, 'scanlines');
 
   // Reject built-in ID collision
-  assert.equal(validateThemePack({ ...sample, id: 'cyberpunk' }), null);
+  assert.equal(validateThemePack({ ...sample, id: 'dark' }), null);
+  assert.equal(validateThemePack({ ...sample, id: 'auto' }), null);
+  assert.equal(validateThemePack({ ...sample, id: 'light' }), null);
   // Reject CSS injection / external URLs
   assert.equal(validateThemePack({ ...sample, vars: { ...sample.vars, '--bg': 'url(https://evil.invalid/x.png)' } }), null);
   assert.equal(validateThemePack({ ...sample, vars: { ...sample.vars, '--text': '#fff; background: red' } }), null);
@@ -41,7 +43,7 @@ test('loadLocalThemePacks reads valid packs and skips malformed or unsafe files'
   }
 });
 
-test('dashboard embeds system-auto, anime, cyberpunk, sakura themes and FAB theme drawer with strict CSP', () => {
+test('dashboard embeds auto/dark/light themes and custom theme pack import/export with strict CSP', () => {
   const sample = JSON.parse(fs.readFileSync(new URL('../themes/neon-eva-01.radar-theme.json', import.meta.url), 'utf8'));
   const html = renderHtmlDashboard(
     { generatedAt: '2026-12-03T12:00:00.000Z', summary: { totalTokens: 1000 } },
@@ -50,9 +52,7 @@ test('dashboard embeds system-auto, anime, cyberpunk, sakura themes and FAB them
   for (const needle of [
     'data-theme="auto"',
     'prefers-color-scheme: light',
-    'data-theme="cyberpunk"',
-    'data-theme="anime-sky"',
-    'data-theme="sakura-moe"',
+    'data-theme="light"',
     'id="themeFab"',
     'id="themeDrawer"',
     'id="themeImportBtn"',

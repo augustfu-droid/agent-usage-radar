@@ -19,10 +19,7 @@
     "bin/",
     "src/",
     "themes/",
-    "tray/",
     "Agent-Radar-UI.cmd",
-    "Agent-Radar-Tray.vbs",
-    "Install-Tray.cmd",
     "Agent-Radar.command"
   ],
   "bin": {
