@@ -28,7 +28,7 @@ export function validateThemePack(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   if (raw.schema !== 'agent-radar-theme-v1') return null;
   if (typeof raw.id !== 'string' || !SAFE_ID_RE.test(raw.id)) return null;
-  if (['auto', 'dark', 'light', 'cyberpunk', 'anime-sky', 'sakura-moe', 'guofeng-ink', 'tang-gold', 'versailles-rose', 'nordic-aurora', 'matcha-zen', 'vaporwave'].includes(raw.id)) return null;
+  if (['auto', 'dark', 'light'].includes(raw.id)) return null;
   const name = sanitizeText(String(raw.name || '')).trim().slice(0, 40);
   if (!name) return null;
   const nameZh = sanitizeText(String(raw.nameZh || name)).trim().slice(0, 40);
