@@ -84,7 +84,7 @@ const publicEnv = (v) => typeof v === 'string' && /^(?:host|wsl-[1-9]\d*)$/.test
 const SCOPES = new Set(['unknown','ledger','wsl','antigravity','codex','hermes','dreamina-jimeng','workbuddy','volcengine','volcengine-ark',
   'cline-family','cline','roo-code','roo-code-cn','shengsuan-cline','shengsuan-roo','kilo-code','qclaw-openclaw','qclaw','openclaw',
   'kimi','claude-code','doubao-work','trae-cn','universal-ide','cursor','minimax-hailuo','github-copilot','tencent-coding-copilot',
-  'aws-kiro','tongyi-lingma','qoder','gemini-cli','grokbot','sheetagent','continue-dev','opencode','goose','cherry-studio','ollama']);
+  'aws-kiro','tongyi-lingma','qoder','windsurf','zed-ai','aider','amp-code','augment-code','jetbrains-junie','baidu-comate','marscode','lm-studio','gemini-cli','grokbot','sheetagent','continue-dev','opencode','goose','cherry-studio','ollama']);
 const WARNING_KINDS = new Set(['source-unreadable','history-unavailable','sqlite-source-unreadable','sqlite-row-limit','sqlite-native-runtime-unavailable','sqlite-native-timeout','sqlite-native-projection-limit','observation-limit','numeric-total-limit',
   'invalid-numeric-values','file-count-limit','directory-depth-limit','cline-task-unreadable','codex-index-unreadable','workbuddy-activity-unreadable',
   'json-size-limit','json-malformed','jsonl-unreadable','jsonl-malformed','jsonl-line-limit','jsonl-size-limit',
