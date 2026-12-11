@@ -1,0 +1,34 @@
+{
+  "name": "agent-usage-radar",
+  "version": "1.2.0",
+  "description": "Zero-dependency local AI agent token, prompt cache, and AIGC credit auditor + stdio MCP server across macOS, Windows, and WSL2.",
+  "author": {
+    "name": "Kestrel DevTools",
+    "url": "https://kestreldevtools.site/"
+  },
+  "homepage": "https://kestreldevtools.site/radar.html",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "ai-finops",
+    "token-usage",
+    "claude-code",
+    "codex",
+    "cursor",
+    "wsl2"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Agent Usage Radar",
+    "shortDescription": "Local AI agent token & AIGC credit auditor across 38+ tools",
+    "developerName": "Kestrel DevTools",
+    "category": "Developer Tools",
+    "websiteURL": "https://kestreldevtools.site/radar.html",
+    "privacyPolicyURL": "https://kestreldevtools.site/privacy.html",
+    "termsOfServiceURL": "https://kestreldevtools.site/terms.html",
+    "defaultPrompt": [
+      "Audit my local AI coding agent token spend and cache hit ratio over the last 7 days.",
+      "Compare my OpenAI Codex and Claude Code uncached input vs. cached token costs."
+    ]
+  }
+}

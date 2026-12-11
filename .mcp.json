@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "agent-usage-radar": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "agent-usage-radar@1.2.0",
+        "mcp"
+      ]
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "agent-usage-radar",
+  "displayName": "Agent Usage Radar",
+  "version": "1.2.0",
+  "description": "Zero-dependency local AI agent token, prompt cache, and AIGC credit auditor + stdio MCP server across macOS, Windows, and WSL2.",
+  "author": {
+    "name": "Kestrel DevTools",
+    "url": "https://kestreldevtools.site/"
+  },
+  "homepage": "https://kestreldevtools.site/radar.html",
+  "privacyPolicyUrl": "https://kestreldevtools.site/privacy.html",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "ai-finops",
+    "token-usage",
+    "claude-code",
+    "codex",
+    "cursor",
+    "wsl2",
+    "sqlite"
+  ],
+  "mcpServers": "./.mcp.json"
+}
