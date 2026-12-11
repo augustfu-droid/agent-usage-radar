@@ -1,0 +1,20 @@
+{
+  "name": "agent-usage-radar",
+  "version": "1.2.0",
+  "description": "Zero-dependency local AI agent token, prompt cache, and AIGC credit auditor + stdio MCP server across macOS, Windows, and WSL2.",
+  "author": {
+    "name": "Kestrel DevTools",
+    "email": "augustfu-droid@users.noreply.github.com"
+  },
+  "homepage": "https://kestreldevtools.site/radar.html",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "ai-finops",
+    "token-usage",
+    "claude-code",
+    "codex",
+    "cursor"
+  ],
+  "mcpServers": ".mcp.json"
+}
