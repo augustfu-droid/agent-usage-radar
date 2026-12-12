@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/agent-usage-radar?color=14B8A6&style=flat-square)](https://www.npmjs.com/package/agent-usage-radar)
 [![Node >=24](https://img.shields.io/badge/node-%3E%3D24%20(node%3Asqlite)-38BDF8?style=flat-square)](https://nodejs.org/)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-22C55E?style=flat-square)](./package.json)
-[![Tests](https://img.shields.io/badge/tests-78%2F78%20passing-22C55E?style=flat-square)](./test)
+[![Tests](https://img.shields.io/badge/tests-83%2F83%20passing-22C55E?style=flat-square)](./test)
 [![License: MIT](https://img.shields.io/badge/license-MIT%20Core-F59E0B?style=flat-square)](./package.json)
 [![Live Benchmark](https://img.shields.io/badge/benchmark-%26%20pricing-0EA5E9?style=flat-square)](https://kestreldevtools.site/radar.html)
 [![HOL Guard](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Daugustfu-droid%252Fagent-usage-radar%26metric%3Drelease)](https://hol.org/registry/plugins/augustfu-droid%2Fagent-usage-radar?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=augustfu-droid%2Fagent-usage-radar&ref=plugin-author-5dc237a4)
@@ -13,7 +13,7 @@
 [![Agent Usage Radar — Local AI Agent Token & AIGC Credit Auditor](https://kestreldevtools.site/media/agent-radar-promo-banner.png)](https://kestreldevtools.site/radar.html)
 
 > **100% local read-only · Zero telemetry · Zero PII · Pure Node.js 24 (`node:sqlite`)**
-> Audits **28+ local AI coding agents, IDEs, gateways & AIGC studios** — OpenAI Codex, Claude Code, Google Antigravity, Nous Hermes (Host & WSL2), Cursor, Cline/Roo, WorkBuddy, Dreamina/Jimeng, Volcengine Ark, MiniMax, Kimi, Trae, and more.
+> Audits **38+ local AI coding agents, IDEs, gateways & AIGC studios** — OpenAI Codex, Claude Code, Google Antigravity, Nous Hermes (Host & WSL2), Cursor, Windsurf, Zed AI, Aider, Cline/Roo, JetBrains Junie, Alibaba Qoder, WorkBuddy, Dreamina/Jimeng, Volcengine Ark, MiniMax, Kimi, Trae, LM Studio, and more.
 
 ---
 
@@ -49,7 +49,7 @@ npx agent-usage-radar mcp
 
 | Capability | **Agent Usage Radar** | `ccusage` | `tokscale` | `splitrail` |
 | :--- | :---: | :---: | :---: | :---: |
-| **Multi-Agent Coverage (Codex, Claude, Antigravity, Hermes, Cursor, Cline/Roo)** | **28+ tools** | ~5 | ~6 | Limited |
+| **Multi-Agent Coverage (Codex, Claude, Antigravity, Hermes, Cursor, Windsurf, Cline/Roo)** | **38+ tools** | ~5 | ~6 | Limited |
 | **Strict Inclusive vs. Disjoint Cache Math** *(fixes Codex double-counting)* | **Yes** | Partial | Partial | No |
 | **Lock-Free Host + WSL2 SQLite WAL Reads** *(no `SQLITE_BUSY` / file copying)* | **Yes** | No | No | Partial |
 | **Identity-Keyed History Ledger** *(survives rolling JSONL log rotation)* | **Yes** | No | No | Partial |
@@ -62,7 +62,7 @@ npx agent-usage-radar mcp
 - **No cache double-counting**: OpenAI Codex's `input_tokens` *includes* `cached_input_tokens`, whereas Anthropic/Antigravity/Hermes report cache reads as a separate disjoint bucket. Each adapter normalizes exact token buckets before summation.
 - **No fabricated splits or guessed prices**: Pruned aggregate-only threads remain explicitly `unsplit`; models without verified first-party rates or expired promotional tiers remain `unpriced` instead of silently estimating `$0` or guessing.
 - **Zero-PII public projection**: Raw prompts, user paths, machine hostnames, account IDs, and license signatures never leave their local sources and are stripped from all exported JSON/HTML reports.
-- **Verified across platforms**: `78/78` automated regression tests covering live WAL writers, date-range filtering, partial/full log rotation, clock rollback, macOS/Windows/WSL2 discovery, and Schema 2 price validation.
+- **Verified across platforms**: `83/83` automated regression tests covering live WAL writers, date-range filtering, partial/full log rotation, clock rollback, macOS/Windows/WSL2 discovery, and Schema 2 price validation.
 
 ---
 
@@ -87,7 +87,7 @@ Add to Claude Code, Cursor, Windsurf, or any MCP client so your agents can audit
 
 - **Community CLI — Free Forever (MIT)**: `scan` & `sync-prices` work indefinitely with zero account or telemetry.
 - **Pro Features — 14-Day Free Trial (auto-enabled on first run, no credit card)**: Interactive local loopback GUI (`ui`), offline HTML dashboard (`html`), Zero-PII JSON export (`json`), persistent SQLite rotation history ledger, and built-in stdio MCP server (`mcp`). After 14 days, it cleanly downgrades to Community CLI with all data preserved.
-- **Early-Bird Perpetual Buyout — `$14.90` one-time** *(reg. `$19`, 3 devices, Ed25519 online receipt + offline `AR1.*` support)*:
+- **Early-Bird Perpetual Buyout — `$14.90` one-time** *(reg. `$19`, 3 devices, Visa / Mastercard / Apple Pay / **Alipay** via Creem, Ed25519 online receipt + offline `AR1.*` support)*:
   - [**Product Overview & Live Benchmark**](https://kestreldevtools.site/radar.html)
   - [**Buy Pro Perpetual License ($14.90 · Creem)**](https://www.creem.io/product/prod_4WGfr9iaXR585zlZrOtHfk)
   - Activate in terminal: `npx agent-usage-radar activate <your-license-key>`
