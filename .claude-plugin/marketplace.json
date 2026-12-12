@@ -1,0 +1,15 @@
+{
+  "name": "kestrel-radar",
+  "description": "Install the Agent Usage Radar MCP server for local AI usage reports.",
+  "owner": {
+    "name": "Kestrel DevTools",
+    "url": "https://kestreldevtools.site/"
+  },
+  "plugins": [
+    {
+      "name": "agent-usage-radar",
+      "source": "./",
+      "description": "Compare token use, costs and cache hits across local AI tools. Requires Node.js 24+. Starting MCP can start the 14-day Pro trial."
+    }
+  ]
+}
