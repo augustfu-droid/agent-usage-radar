@@ -12,12 +12,15 @@
 
 [![Agent Usage Radar — Local AI Agent Token & AIGC Credit Auditor](https://kestreldevtools.site/media/agent-radar-promo-banner.png)](https://kestreldevtools.site/radar.html)
 
-> **100% local read-only · Zero telemetry · Zero PII · Pure Node.js 24 (`node:sqlite`)**
+> **Reads usage logs locally · No usage telemetry · Node.js 24+ (`node:sqlite`)**
+> Radar saves license state and may store usage history locally. MCP clients receive report data. See [installation and data access](#install-the-mcp-plugin-in-claude-code-or-codex) before enabling the plugin.
 > Audits **38+ local AI coding agents, IDEs, gateways & AIGC studios** — OpenAI Codex, Claude Code, Google Antigravity, Nous Hermes (Host & WSL2), Cursor, Windsurf, Zed AI, Aider, Cline/Roo, JetBrains Junie, Alibaba Qoder, WorkBuddy, Dreamina/Jimeng, Volcengine Ark, MiniMax, Kimi, Trae, LM Studio, and more.
 
 ---
 
 ## Quick Start (1 Command, Zero Install)
+
+**Trial timing** — On a fresh setup, the first `scan`, `status` check or MCP server launch starts a single 14-day Pro trial. No card is required. `scan` and `sync-prices` remain free after it ends.
 
 ```bash
 # 1. Forever-free MIT CLI usage summary (Host + WSL2)
@@ -68,14 +71,37 @@ npx agent-usage-radar mcp
 
 ## Built-in Stdio MCP Server
 
-Add to Claude Code, Cursor, Windsurf, or any MCP client so your agents can audit their own daily spend (`get_ai_usage_summary`, `get_model_cost_breakdown`, `check_daily_token_budget`):
+### Install the MCP plugin in Claude Code or Codex
+
+You'll need Node.js 24+ and `npx` on your PATH. Pick one method per client. Skip the plugin if you already configured Radar manually in that client.
+
+**Before enabling the plugin** — Your client may launch MCP immediately and start the 14-day trial. After the trial, MCP requires a [Pro license](#community-mit-vs-pro-perpetual-buyout).
+
+**Claude Code 2.1.275+** — Run this in a Claude Code session.
+
+```text
+/plugin install agent-usage-radar --marketplace augustfu-droid/agent-usage-radar
+```
+
+**Codex CLI** — If your CLI supports `codex plugin add`, run these commands in a terminal.
+
+```sh
+codex plugin marketplace add augustfu-droid/agent-usage-radar
+codex plugin add agent-usage-radar@kestrel-radar
+```
+
+Both plugins run `npx -y agent-usage-radar@1.2.0 mcp`. The first run can download the package from npm. A tool call checks local usage logs, including accessible WSL distributions by default. Your client receives the results and may share them with its model provider. For a host-only check, ask your agent to run `get_ai_usage_summary` with `includeWsl` set to `false`.
+
+### Manual MCP configuration
+
+To configure Radar without a marketplace, add the following entry to your client's MCP settings. It provides `get_ai_usage_summary`, `get_model_cost_breakdown` and `check_daily_token_budget`.
 
 ```json
 {
   "mcpServers": {
     "agent-usage-radar": {
       "command": "npx",
-      "args": ["-y", "agent-usage-radar", "mcp"]
+      "args": ["-y", "agent-usage-radar@1.2.0", "mcp"]
     }
   }
 }
@@ -109,6 +135,8 @@ node bin/agent-radar.mjs status
 
 ### 常用命令
 
+新环境第一次运行 `scan`、查看 `status` 或启动 MCP 服务，都可能开启同一个 14 天 Pro 试用期。客户端启用插件后可能立即启动服务。试用无需绑卡，结束后仍可免费使用 `scan` 和 `sync-prices`。详见[安装与数据范围](#install-the-mcp-plugin-in-claude-code-or-codex)。
+
 ```sh
 npm test
 npx agent-usage-radar scan
@@ -121,7 +149,7 @@ npx agent-usage-radar mcp
 
 - 在 macOS 上，双击 `Agent-Radar.command` 可直接启动本地仪表盘；Windows 上可双击 `Agent-Radar-UI.cmd`。
 - 用 `scan --no-wsl` 仅扫描本机。WSL 默认读取每个可访问发行版的默认账户，WSL 中的 Hermes 使用发行版内的 Python 3 标准库执行只读 SQLite 查询。
-- `scan` 和 `sync-prices` 在社区模式永久免费；历史累计、导出、仪表盘和 MCP 首次运行自动开启 14 天全功能免费试用，到期后自动降级为社区扫描且不丢失数据。`v1.0.1` 已内置 Kestrel DevTools 发行方 Ed25519 公钥，支持 Creem 在线回执与离线 `AR1.*` 签名许可激活（详见 https://kestreldevtools.site/radar.html ）。
+- 历史累计、导出、仪表盘和 MCP 需要有效试用或 Pro 许可。`v1.0.1` 已内置 Kestrel DevTools 发行方 Ed25519 公钥，支持 Creem 在线回执与离线 `AR1.*` 签名许可激活（详见 https://kestreldevtools.site/radar.html ）。
 - **严格口径与零虚估**：总 Token 区分未缓存输入、缓存读入、缓存写入、输出及未拆分项（推理 Token 单列）；已公布的接续费率按 UTC 日期切换（默认价格源 `https://kestreldevtools.site/api/model-prices.json` 提供 Schema 2 每日同步价表）；来源缺少有效官方单价或拆分时诚实留白；即梦 Dreamina 等 AIGC 积分按工具独立计量，不混入 LLM Token 金额。
 
 </details>

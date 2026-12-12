@@ -1,0 +1,20 @@
+{
+  "name": "kestrel-radar",
+  "interface": {
+    "displayName": "Kestrel DevTools · Radar"
+  },
+  "plugins": [
+    {
+      "name": "agent-usage-radar",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
