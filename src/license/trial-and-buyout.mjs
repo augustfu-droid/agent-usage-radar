@@ -11,6 +11,12 @@ import { DatabaseSync } from 'node:sqlite';
 
 export const TRIAL_DAYS = 14;
 export const BUYOUT_CHECKOUT_GLOBAL = 'https://kestreldevtools.site/radar.html#buy';
+export const PRO_UPGRADE_NOTICE = [
+  'This command requires an active 14-day trial or a Pro license (Community `scan` & `sync-prices` stay free forever).',
+  '  • Check status : npx agent-usage-radar status',
+  `  • Early-Bird Pro ($14.90 one-time · 3 devices · Card / Apple Pay / Alipay): ${BUYOUT_CHECKOUT_GLOBAL}`,
+  '  • Activate key : npx agent-usage-radar activate <your-license-key>',
+].join('\n');
 export const DEFAULT_LICENSE_API = 'https://creem-license-proxy.kestrel-devtools.workers.dev';
 // Official Kestrel DevTools Ed25519 release public key (SPKI PEM).
 // Environment variables and license.json are never trust roots.

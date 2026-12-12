@@ -7,7 +7,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { runFullScan, validateDateRange } from '../src/engine/scan-all.mjs';
 import { PRICE_FEED_SCHEMA_UNSUPPORTED, PRICING_SCHEMA_VERSION, syncPricingCatalog } from '../src/pricing/catalog.mjs';
-import { loadOrInitLicenseState, activateBuyoutLicense } from '../src/license/trial-and-buyout.mjs';
+import { loadOrInitLicenseState, activateBuyoutLicense, PRO_UPGRADE_NOTICE } from '../src/license/trial-and-buyout.mjs';
 import { assertZeroPii, publicLicenseStatus } from '../src/utils/sanitize.mjs';
 import { startMcpServer } from '../src/mcp/server.mjs';
 
@@ -128,7 +128,7 @@ function parseCommand(args) {
 
 function requirePro() {
   if (needPro()) return true;
-  console.error('This command requires an active trial or a supported signed Pro license. Run agent-radar status.');
+  console.error(PRO_UPGRADE_NOTICE);
   process.exitCode = 2;
   return false;
 }
