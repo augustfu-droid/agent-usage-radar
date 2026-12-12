@@ -2,7 +2,7 @@
   "name": "agent-usage-radar",
   "displayName": "Agent Usage Radar",
   "version": "1.2.0",
-  "description": "Zero-dependency local AI agent token, prompt cache, and AIGC credit auditor + stdio MCP server across macOS, Windows, and WSL2.",
+  "description": "Compare local AI usage, cache hits and estimated costs. Requires Node.js 24+. Starting MCP can start the 14-day Pro trial.",
   "author": {
     "name": "Kestrel DevTools",
     "url": "https://kestreldevtools.site/"

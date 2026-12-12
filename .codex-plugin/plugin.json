@@ -1,7 +1,7 @@
 {
   "name": "agent-usage-radar",
   "version": "1.2.0",
-  "description": "Zero-dependency local AI agent token, prompt cache, and AIGC credit auditor + stdio MCP server across macOS, Windows, and WSL2.",
+  "description": "Compare local AI usage, cache hits and estimated costs. Requires Node.js 24+. Starting MCP can start the 14-day Pro trial.",
   "author": {
     "name": "Kestrel DevTools",
     "url": "https://kestreldevtools.site/"
@@ -20,15 +20,15 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Agent Usage Radar",
-    "shortDescription": "Local AI agent token & AIGC credit auditor across 38+ tools",
+    "shortDescription": "Local AI usage reports. MCP uses a 14-day Pro trial or license.",
     "developerName": "Kestrel DevTools",
     "category": "Developer Tools",
     "websiteURL": "https://kestreldevtools.site/radar.html",
     "privacyPolicyURL": "https://kestreldevtools.site/privacy.html",
     "termsOfServiceURL": "https://kestreldevtools.site/terms.html",
     "defaultPrompt": [
-      "Audit my local AI coding agent token spend and cache hit ratio over the last 7 days.",
-      "Compare my OpenAI Codex and Claude Code uncached input vs. cached token costs."
+      "Summarize available AI usage and cache statistics, and flag gaps in pricing or coverage.",
+      "Check known spend for the current UTC day against a USD 20 budget and flag any gaps."
     ]
   }
 }
