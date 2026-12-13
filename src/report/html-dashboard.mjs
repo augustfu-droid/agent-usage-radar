@@ -525,7 +525,7 @@ a:hover{text-decoration:underline}
     return (n === null ? "—" : numFull(n||0))+(unk?" + ?":"");
   }
   function shortToolLabel(c){
-    return String(c.toolName||c.toolId||"").replace(/\s*\([^)]*\)\s*/g, " ").trim();
+    return String(c.toolName||c.toolId||"").replace(/\\s*\\([^)]*\\)\\s*/g, " ").trim();
   }
   function coverageText(row){
     if (row.costCoverage === "partial") return state.lang === "zh" ? " · 部分用量未计价" : " · Partly unpriced";
@@ -539,7 +539,7 @@ a:hover{text-decoration:underline}
   }
   function anchorDayIso(){
     var g = REPORT.generatedAt;
-    if (typeof g === "string" && /^\d{4}-\d{2}-\d{2}/.test(g)) return g.slice(0, 10);
+    if (typeof g === "string" && /^\\d{4}-\\d{2}-\\d{2}/.test(g)) return g.slice(0, 10);
     return new Date().toISOString().slice(0, 10);
   }
   function presetBounds(preset){
@@ -1214,8 +1214,8 @@ a:hover{text-decoration:underline}
     { id:"light", name:"Light", nameZh:"☀️ 浅色模式", fx:"none", swatches:["#f4f7fb","#ffffff","#0284c7"] }
   ];
   var THEME_VAR_KEYS = ["--bg","--card","--card2","--border","--cyan","--green","--amber","--purple","--text","--muted","--dim","--radius"];
-  var SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/;
-  var SAFE_RADIUS = /^\d{1,2}px$/;
+  var SAFE_COLOR = /^(?:#[0-9a-fA-F]{3,8}|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}(?:\\s*,\\s*(?:0|1|0?\\.\\d+))?\\s*\\))$/;
+  var SAFE_RADIUS = /^\\d{1,2}px$/;
   var SAFE_FX = { none:1, scanlines:1, sparkles:1, sakura:1, grid:1, ink:1 };
   var EMBEDDED_PACKS = [];
   try { EMBEDDED_PACKS = JSON.parse((document.getElementById("radar-themes") || {}).textContent || "[]"); } catch(e){ EMBEDDED_PACKS = []; }

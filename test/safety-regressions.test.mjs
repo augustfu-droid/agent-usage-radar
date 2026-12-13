@@ -140,6 +140,99 @@ test('synthetic online response is a signed expiring machine receipt and raw key
   } finally { f.cleanup(); }
 });
 
+test('online activation persists instanceId across getStatus() rewrites and sends it on renewal', async () => {
+  const f = fixture(), keys = issuer();
+  const seenPayloads = [];
+  let now = NOW;
+  try {
+    const m = createLicenseManager({
+      stateDir: f.root,
+      fingerprint: FP,
+      trustedPublicKeyPem: keys.publicKey,
+      clock: () => now,
+      fetchImpl: async (_url, options) => {
+        const body = JSON.parse(options.body);
+        seenPayloads.push(body);
+        const signedToken = keys.sign({
+          id: 'inst_persisted_01',
+          fingerprint: FP,
+          iat: new Date(now).toISOString(),
+          exp: new Date(now + 7 * DAY).toISOString(),
+        });
+        return new Response(JSON.stringify({ valid: true, signedToken, instanceId: 'inst_persisted_01' }), { status: 200 });
+      },
+    });
+
+    await m.activate('synthetic-renewal-key');
+    assert.equal(seenPayloads.length, 1);
+    assert.equal(seenPayloads[0].instanceId, undefined);
+    const savedAfterActivate = JSON.parse(fs.readFileSync(path.join(f.root, 'license.json'), 'utf8'));
+    assert.equal(savedAfterActivate.instanceId, 'inst_persisted_01');
+
+    // Multiple getStatus() calls rewrite license.json with updated lastSeenAt and MUST preserve instanceId
+    now += 2 * DAY;
+    assert.equal(m.getStatus().active, true);
+    const savedAfterStatus = JSON.parse(fs.readFileSync(path.join(f.root, 'license.json'), 'utf8'));
+    assert.equal(savedAfterStatus.instanceId, 'inst_persisted_01');
+
+    // Renewal after 7 days sends persisted instanceId back to /verify and never writes raw key to disk
+    now += 6 * DAY;
+    assert.equal(m.getStatus().code, 'LICENSE_EXPIRED');
+    await m.activate('synthetic-renewal-key');
+    assert.equal(seenPayloads.length, 2);
+    assert.equal(seenPayloads[1].instanceId, 'inst_persisted_01');
+    const rawDisk = fs.readFileSync(path.join(f.root, 'license.json'), 'utf8');
+    assert.equal(rawDisk.includes('synthetic-renewal-key'), false);
+    assert.equal(JSON.parse(rawDisk).instanceId, 'inst_persisted_01');
+  } finally { f.cleanup(); }
+});
+
+test('legacy v1.2.0 expired online receipt without top-level instanceId recovers claims.id for renewal', async () => {
+  const f = fixture(), keys = issuer();
+  const seenPayloads = [];
+  const renewalNow = NOW + 10 * DAY;
+  try {
+    // Write a legacy v1.2.0 license.json: mode === 'online', expired signedToken, NO top-level instanceId
+    const expiredLegacyToken = keys.sign({
+      id: 'inst_legacy_v120',
+      fingerprint: FP,
+      iat: new Date(NOW).toISOString(),
+      exp: new Date(NOW + 7 * DAY).toISOString(),
+    });
+    fs.writeFileSync(path.join(f.root, 'license.json'), JSON.stringify({
+      schemaVersion: 2,
+      signedToken: expiredLegacyToken,
+      mode: 'online',
+      lastSeenAt: new Date(NOW + 6 * DAY).toISOString(),
+    }));
+
+    const m = createLicenseManager({
+      stateDir: f.root,
+      fingerprint: FP,
+      trustedPublicKeyPem: keys.publicKey,
+      clock: () => renewalNow,
+      fetchImpl: async (_url, options) => {
+        const body = JSON.parse(options.body);
+        seenPayloads.push(body);
+        const refreshedToken = keys.sign({
+          id: 'inst_legacy_v120',
+          fingerprint: FP,
+          iat: new Date(renewalNow).toISOString(),
+          exp: new Date(renewalNow + 7 * DAY).toISOString(),
+        });
+        return new Response(JSON.stringify({ valid: true, signedToken: refreshedToken, instanceId: 'inst_legacy_v120' }), { status: 200 });
+      },
+    });
+
+    assert.equal(m.getStatus().code, 'LICENSE_EXPIRED');
+    await m.activate('synthetic-legacy-renewal-key');
+    assert.equal(seenPayloads.length, 1);
+    assert.equal(seenPayloads[0].instanceId, 'inst_legacy_v120');
+    assert.equal(JSON.parse(fs.readFileSync(path.join(f.root, 'license.json'), 'utf8')).instanceId, 'inst_legacy_v120');
+    assert.equal(m.getStatus().active, true);
+  } finally { f.cleanup(); }
+});
+
 test('public projection preserves costs, nullable amounts, coverage and idempotence', () => {
   const source = { generatedAt: new Date(NOW).toISOString(), pricingCatalog: { revision: 2, sourceType: 'embedded', sourceUrl: 'unused' },
     summary: { totalCreditsUsed: null, totalCacheSavedUsd: -3, costCoverage: 'partial', hasUndatedUsage: true,

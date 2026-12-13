@@ -29,11 +29,42 @@ export const LICENSE_PRODUCT = 'agent-usage-radar';
 export const LICENSE_ISSUER = 'kestrel-devtools';
 const DAY_MS = 86400_000;
 const MAX_BYTES = 32768;
+const INSTANCE_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const isoMs = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v)
   && Number.isFinite(Date.parse(v)) && new Date(Date.parse(v)).toISOString() === v ? Date.parse(v) : NaN;
 const validNow = (n) => Number.isSafeInteger(n) && n >= 0 && n < 8640000000000000;
 const fail = (code) => Object.assign(new Error(code), { code });
 const invalid = (code) => ({ valid: false, error: code, code });
+const sanitizeInstanceId = (raw) => {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  return INSTANCE_ID_RE.test(value) ? value : '';
+};
+
+function extractKnownInstanceId(state, trustedPublicKeyPem, fingerprint) {
+  if (!state || typeof state !== 'object') return '';
+  const direct = sanitizeInstanceId(state.instanceId);
+  if (direct) return direct;
+  if (state.mode !== 'online' || !trustedPublicKeyPem) return '';
+  const token = state.signedToken || state.licenseKey;
+  if (typeof token !== 'string' || token.length > MAX_BYTES) return '';
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[0] !== 'AR1' || !parts.slice(1).every((p) => /^[A-Za-z0-9_-]+$/.test(p))) return '';
+  try {
+    const key = crypto.createPublicKey(trustedPublicKeyPem);
+    const bytes = Buffer.from(parts[1], 'base64url');
+    const sig = Buffer.from(parts[2], 'base64url');
+    if (key.asymmetricKeyType !== 'ed25519' || sig.length !== 64
+      || bytes.toString('base64url') !== parts[1] || sig.toString('base64url') !== parts[2]
+      || !crypto.verify(null, Buffer.from(parts[1]), key, sig)) return '';
+    const claims = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    if (!claims || Array.isArray(claims)
+      || claims.product !== LICENSE_PRODUCT || claims.iss !== LICENSE_ISSUER
+      || claims.fingerprint !== fingerprint) return '';
+    return sanitizeInstanceId(claims.id);
+  } catch {
+    return '';
+  }
+}
 
 export function getMachineFingerprint() {
   const raw = `${os.hostname()}|${os.platform()}|${os.arch()}|${os.userInfo().username}`;
@@ -167,8 +198,11 @@ export function createLicenseManager({ stateDir, fingerprint, trustedPublicKeyPe
           { nowMs: now, fingerprint, online: state.mode === 'online' });
         if (!check.valid) return inactive(check.code);
         if (state.lastSeenAt !== undefined && (!Number.isFinite(isoMs(state.lastSeenAt)) || now < isoMs(state.lastSeenAt))) return inactive('LICENSE_CLOCK_INVALID');
+        const preservedInstanceId = sanitizeInstanceId(state.instanceId);
         atomicWriteJson(file, { schemaVersion: 2, signedToken: state.signedToken || state.licenseKey,
-          mode: state.mode === 'online' ? 'online' : 'offline', lastSeenAt: new Date(now).toISOString() });
+          mode: state.mode === 'online' ? 'online' : 'offline',
+          ...(preservedInstanceId ? { instanceId: preservedInstanceId } : {}),
+          lastSeenAt: new Date(now).toISOString() });
         return { tier: 'pro_licensed', active: true, daysRemaining: null, expiresAt: check.expiresAt, activationAvailable: Boolean(trustedPublicKeyPem),
           modeLabel: check.expiresAt === null ? 'Perpetual Pro (Signature Verified)' : 'Pro (Signature Verified)',
           code: 'LICENSE_ACTIVE', checkoutUrl: BUYOUT_CHECKOUT_GLOBAL };
@@ -199,7 +233,9 @@ export function createLicenseManager({ stateDir, fingerprint, trustedPublicKeyPe
     if (!trustedPublicKeyPem) throw fail('LICENSE_TRUST_UNAVAILABLE');
     if (typeof licenseKey !== 'string' || !licenseKey.trim() || licenseKey.length > MAX_BYTES) throw fail('LICENSE_INVALID');
     const key = licenseKey.trim();
-    let signedToken = key, mode = 'offline';
+    let existingInstanceId = '';
+    try { existingInstanceId = extractKnownInstanceId(readState(), trustedPublicKeyPem, fingerprint); } catch { existingInstanceId = ''; }
+    let signedToken = key, mode = 'offline', returnedInstanceId = '';
     if (!key.startsWith('AR1.')) {
       // Only the pinned HTTPS endpoint may receive commercial keys; no redirects or env override.
       let endpoint;
@@ -208,7 +244,12 @@ export function createLicenseManager({ stateDir, fingerprint, trustedPublicKeyPe
       let response;
       try { response = await fetchImpl(new URL('/verify', endpoint), { method: 'POST', redirect: 'error',
         headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(12000),
-        body: JSON.stringify({ licenseKey: key, instanceName: fingerprint, product: LICENSE_PRODUCT }) });
+        body: JSON.stringify({
+          licenseKey: key,
+          instanceName: fingerprint,
+          ...(existingInstanceId ? { instanceId: existingInstanceId } : {}),
+          product: LICENSE_PRODUCT,
+        }) });
         if (!response.ok) throw fail('LICENSE_SERVICE_UNAVAILABLE');
         const reader = response.body?.getReader();
         if (!reader) throw fail('LICENSE_RECEIPT_INVALID');
@@ -218,6 +259,7 @@ export function createLicenseManager({ stateDir, fingerprint, trustedPublicKeyPe
         } } finally { await reader.cancel().catch(() => {}); }
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
         signedToken = body.signedToken; mode = 'online';
+        returnedInstanceId = sanitizeInstanceId(body.instanceId);
       } catch { throw fail('LICENSE_SERVICE_UNAVAILABLE'); }
     }
     const check = verifyOfflineSignedToken(signedToken, trustedPublicKeyPem, { nowMs: clock(), fingerprint, online: mode === 'online' });
@@ -225,7 +267,16 @@ export function createLicenseManager({ stateDir, fingerprint, trustedPublicKeyPe
     try { locked(() => { const now = clock();
       const current = verifyOfflineSignedToken(signedToken, trustedPublicKeyPem, { nowMs: now, fingerprint, online: mode === 'online' });
       if (!current.valid) throw fail(current.code);
-      atomicWriteJson(file, { schemaVersion: 2, signedToken, mode, lastSeenAt: new Date(now).toISOString() });
+      const persistedInstanceId = mode === 'online'
+        ? (returnedInstanceId || sanitizeInstanceId(current.id) || existingInstanceId)
+        : '';
+      atomicWriteJson(file, {
+        schemaVersion: 2,
+        signedToken,
+        mode,
+        ...(persistedInstanceId ? { instanceId: persistedInstanceId } : {}),
+        lastSeenAt: new Date(now).toISOString(),
+      });
     }); } catch { throw fail('LICENSE_STATE_UNAVAILABLE'); }
     return { tier: 'pro_licensed', mode };
   }
