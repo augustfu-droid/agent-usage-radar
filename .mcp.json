@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "agent-usage-radar@1.2.0",
+        "agent-usage-radar@1.2.1",
         "mcp"
       ]
     }
