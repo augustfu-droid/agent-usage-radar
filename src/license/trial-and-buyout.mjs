@@ -44,6 +44,34 @@ export function trialReminder(status) {
   ].join('\n');
 }
 
+/** Closing note printed after a scan, when the user has just been shown the
+ * money. `scan` is free forever, which is right — but it used to end on a row
+ * of `=` with no way forward, so the moment the user actually feels the cost
+ * (and therefore wants the dashboard and the export) was wasted.
+ *
+ * Returns null for a paid license: someone who already bought does not need to
+ * be sold to again on every run.
+ */
+export function scanClosingNote(status, knownUsd) {
+  if (!status || status.tier === 'pro_licensed') return null;
+  const spent = Number(knownUsd);
+  const money = Number.isFinite(spent) && spent > 0 ? `$${spent.toFixed(2)}` : null;
+  const found = money ? `Found ${money} of known spend.` : 'Scan complete.';
+  const lines = [];
+  if (status?.tier === 'pro_trial' && status.active === true) {
+    const days = status.daysRemaining;
+    const left = Number.isSafeInteger(days) ? ` — ${days} day${days === 1 ? '' : 's'} left` : '';
+    lines.push(`${found} Pro trial active${left}.`);
+    lines.push('  • Dashboard, JSON export and MCP server are unlocked right now.');
+  } else {
+    lines.push(`${found} Community scan stays free.`);
+    lines.push('  • Not yet unlocked: HTML dashboard, Zero-PII JSON export, MCP server.');
+  }
+  lines.push(`  • Keep them for good ($14.90 one-time · 3 devices): ${BUYOUT_CHECKOUT_GLOBAL}`);
+  lines.push('  • Full command reference: npx agent-usage-radar help');
+  return lines.join('\n');
+}
+
 // Official Kestrel DevTools Ed25519 release public key (SPKI PEM).
 // Environment variables and license.json are never trust roots.
 export const BUILTIN_PUBLIC_KEY_PEM = [
