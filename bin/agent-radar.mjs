@@ -78,23 +78,35 @@ function printTerminalSummary(report) {
     console.log(` Warning       : ${scope} (${kind})${envId ? ` [${envId}]` : ''}${count ? ` ×${count}` : ''}`);
   }
   console.log('--------------------------------------------------------------------------------');
-  for (const tool of report.tools) {
-    let metric;
-    if (tool.precision === 'activity_only') {
-      metric = tool.unpricedActivityCount
-        ? `${fmtNum(tool.unpricedActivityCount)} activity records`
-        : tool.notes || 'Detected; no measured activity';
-    } else if (tool.precision === 'logged_credits' || tool.precision === 'exact_credits') {
-      metric = `${formatCredits(tool.creditsUsed)} logged credits (${tool.tasksCount} tasks)`;
-    } else {
-      metric = `${fmtNum(tool.totalTokens)} tok | $${currency(tool.actualUsd)} known | ${fmtNum(tool.unpricedTokens)} unpriced tok`;
+  // A new user with nothing detected used to get two identical dashed rules and an
+  // empty "TOP VENDORS" heading, which reads like the tool is broken. Say what was
+  // searched and how to widen it instead.
+  const noToolsFound = report.tools.length === 0;
+  if (noToolsFound) {
+    console.log(' No agent usage found in the default locations.');
+    console.log('   • Agents this scan looks for include Codex, Claude Code, Cursor,');
+    console.log('     Windsurf, Cline/Roo, Aider, Zed, Antigravity, Copilot, Qoder, Trae,');
+    console.log('     Kimi, LM Studio, Dreamina, Volcengine Ark and MiniMax.');
+    console.log('   • Nothing is uploaded; an empty result means empty local logs, not an error.');
+  } else {
+    for (const tool of report.tools) {
+      let metric;
+      if (tool.precision === 'activity_only') {
+        metric = tool.unpricedActivityCount
+          ? `${fmtNum(tool.unpricedActivityCount)} activity records`
+          : tool.notes || 'Detected; no measured activity';
+      } else if (tool.precision === 'logged_credits' || tool.precision === 'exact_credits') {
+        metric = `${formatCredits(tool.creditsUsed)} logged credits (${tool.tasksCount} tasks)`;
+      } else {
+        metric = `${fmtNum(tool.totalTokens)} tok | $${currency(tool.actualUsd)} known | ${fmtNum(tool.unpricedTokens)} unpriced tok`;
+      }
+      console.log(`  [${tool.envId}] ${tool.toolName.padEnd(32)} ${metric}`);
     }
-    console.log(`  [${tool.envId}] ${tool.toolName.padEnd(32)} ${metric}`);
-  }
-  console.log('--------------------------------------------------------------------------------');
-  console.log(' TOP VENDORS');
-  for (const vendor of report.vendors.slice(0, 12)) {
-    console.log(`  ${vendor.vendor.padEnd(22)} Tokens: ${fmtNum(vendor.totalTokens).padStart(9)} | Known: $${currency(vendor.actualUsd)} | Unpriced: ${fmtNum(vendor.unpricedTokens)} tok`);
+    console.log('--------------------------------------------------------------------------------');
+    console.log(' TOP VENDORS');
+    for (const vendor of report.vendors.slice(0, 12)) {
+      console.log(`  ${vendor.vendor.padEnd(22)} Tokens: ${fmtNum(vendor.totalTokens).padStart(9)} | Known: $${currency(vendor.actualUsd)} | Unpriced: ${fmtNum(vendor.unpricedTokens)} tok`);
+    }
   }
   console.log('================================================================================');
   // The scan just printed the money. This is the one moment the user cares what
