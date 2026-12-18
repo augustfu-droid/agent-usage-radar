@@ -1,6 +1,6 @@
 {
   "name": "agent-usage-radar",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Zero-dependency local AI agent token, prompt cache, and AIGC credit auditor + stdio MCP server across macOS, Windows, and WSL2.",
   "author": {
     "name": "Kestrel DevTools",
