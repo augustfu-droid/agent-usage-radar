@@ -7,7 +7,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { runFullScan, validateDateRange } from '../src/engine/scan-all.mjs';
 import { PRICE_FEED_SCHEMA_UNSUPPORTED, PRICING_SCHEMA_VERSION, syncPricingCatalog } from '../src/pricing/catalog.mjs';
-import { loadOrInitLicenseState, activateBuyoutLicense, PRO_UPGRADE_NOTICE, trialReminder } from '../src/license/trial-and-buyout.mjs';
+import { loadOrInitLicenseState, activateBuyoutLicense, PRO_UPGRADE_NOTICE, trialReminder, scanClosingNote } from '../src/license/trial-and-buyout.mjs';
 import { assertZeroPii, publicLicenseStatus } from '../src/utils/sanitize.mjs';
 import { startMcpServer } from '../src/mcp/server.mjs';
 
@@ -96,7 +96,12 @@ function printTerminalSummary(report) {
   for (const vendor of report.vendors.slice(0, 12)) {
     console.log(`  ${vendor.vendor.padEnd(22)} Tokens: ${fmtNum(vendor.totalTokens).padStart(9)} | Known: $${currency(vendor.actualUsd)} | Unpriced: ${fmtNum(vendor.unpricedTokens)} tok`);
   }
-  console.log('================================================================================\n');
+  console.log('================================================================================');
+  // The scan just printed the money. This is the one moment the user cares what
+  // else the tool can do, so the closing note goes here rather than after a
+  // command that has already been refused.
+  const closing = scanClosingNote(loadOrInitLicenseState(), s.totalActualUsd);
+  if (closing) console.log(closing + '\n');
 }
 
 function showHelp() {
