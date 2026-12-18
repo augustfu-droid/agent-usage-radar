@@ -7,7 +7,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { runFullScan, validateDateRange } from '../src/engine/scan-all.mjs';
 import { PRICE_FEED_SCHEMA_UNSUPPORTED, PRICING_SCHEMA_VERSION, syncPricingCatalog } from '../src/pricing/catalog.mjs';
-import { loadOrInitLicenseState, activateBuyoutLicense, PRO_UPGRADE_NOTICE } from '../src/license/trial-and-buyout.mjs';
+import { loadOrInitLicenseState, activateBuyoutLicense, PRO_UPGRADE_NOTICE, trialReminder } from '../src/license/trial-and-buyout.mjs';
 import { assertZeroPii, publicLicenseStatus } from '../src/utils/sanitize.mjs';
 import { startMcpServer } from '../src/mcp/server.mjs';
 
@@ -32,6 +32,16 @@ const errorByCommand = {
 };
 
 const needPro = () => Boolean(loadOrInitLicenseState().active);
+
+/** Print the trial reminder on a reminder day, while the trial still works.
+ * Written to stderr so a JSON or HTML report on stdout stays machine-readable,
+ * and skipped for `status` because that command already prints the full state.
+ */
+function maybeRemindTrial(command) {
+  if (command === 'status' || command === 'activate' || command === 'help') return;
+  const notice = trialReminder(loadOrInitLicenseState());
+  if (notice) console.error(notice);
+}
 const currency = (n) => n.toFixed(2);
 const formatCredits = (n) => n.toLocaleString(undefined, { maximumFractionDigits: 4 });
 
@@ -200,6 +210,8 @@ async function main() {
         break;
       }
     }
+    // After a successful command, so a failed run never shows a sales notice.
+    if (!process.exitCode) maybeRemindTrial(command);
   } catch (error) {
     if (command === 'sync-prices' && error?.code === PRICE_FEED_SCHEMA_UNSUPPORTED) {
       console.error(`Price feed uses an unsupported schema. Expected schema ${PRICING_SCHEMA_VERSION}. Using the latest valid local catalog.`);
