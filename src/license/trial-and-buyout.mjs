@@ -18,6 +18,32 @@ export const PRO_UPGRADE_NOTICE = [
   '  • Activate key : npx agent-usage-radar activate <your-license-key>',
 ].join('\n');
 export const DEFAULT_LICENSE_API = 'https://creem-license-proxy.kestrel-devtools.workers.dev';
+
+/** Days before the trial ends at which a reminder is worth showing.
+ * A trial converts on the run where the user still uses the tool, so the
+ * notice has to appear while Pro features still work. Waiting for the first
+ * rejected command means the deadline has already passed and the user has
+ * usually stopped running the tool. */
+export const TRIAL_REMINDER_DAYS = [7, 3, 1];
+
+/** Trial reminder shown while the trial is still active.
+ * Returns null for licensed installs, ended trials, and days that are not a
+ * reminder day, so the caller can gate on a single value.
+ */
+export function trialReminder(status) {
+  if (!status || status.tier !== 'pro_trial' || status.active !== true) return null;
+  const days = status.daysRemaining;
+  if (!Number.isSafeInteger(days) || !TRIAL_REMINDER_DAYS.includes(days)) return null;
+  const tail = days === 1 ? 'last day of the Pro trial' : `${days} days left in the Pro trial`;
+  return [
+    `Heads up: ${tail}.`,
+    '  • Keep the dashboard, JSON export and MCP server after it ends:',
+    `  • Early-Bird Pro ($14.90 one-time · 3 devices · Card / Apple Pay / Alipay): ${BUYOUT_CHECKOUT_GLOBAL}`,
+    '  • Already have a key? npx agent-usage-radar activate <your-license-key>',
+    '  • Community `scan` & `sync-prices` stay free forever.',
+  ].join('\n');
+}
+
 // Official Kestrel DevTools Ed25519 release public key (SPKI PEM).
 // Environment variables and license.json are never trust roots.
 export const BUILTIN_PUBLIC_KEY_PEM = [
