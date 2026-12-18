@@ -17,9 +17,13 @@ test('singular day wording on the final day', () => {
 test('trial and community get different feature framing', () => {
   const trial = scanClosingNote({ tier: 'pro_trial', active: true, daysRemaining: 5 }, 10);
   const free = scanClosingNote({ tier: 'community_free', active: false }, 10);
-  assert.match(trial, /unlocked right now/);
+  // During the trial the note must name the exact command to run now, because a
+  // trial only converts if the user actually touches a Pro feature.
+  assert.match(trial, /agent-usage-radar html/);
+  assert.match(trial, /agent-usage-radar json/);
+  // Community must not advertise commands that would only be refused.
+  assert.doesNotMatch(free, /agent-usage-radar html/);
   assert.match(free, /Not yet unlocked/);
-  assert.doesNotMatch(free, /unlocked right now/);
 });
 
 test('a paid license is never sold to again', () => {
