@@ -62,7 +62,11 @@ export function scanClosingNote(status, knownUsd) {
     const days = status.daysRemaining;
     const left = Number.isSafeInteger(days) ? ` — ${days} day${days === 1 ? '' : 's'} left` : '';
     lines.push(`${found} Pro trial active${left}.`);
-    lines.push('  • Dashboard, JSON export and MCP server are unlocked right now.');
+    // A trial only converts if the user actually touches a Pro feature while it
+    // is still on. Naming the exact command is the difference between "unlocked"
+    // (abstract) and "run this now" (action).
+    lines.push('  • Turn this into a dashboard you can keep: npx agent-usage-radar html');
+    lines.push('  • Machine-readable copy: npx agent-usage-radar json --out usage.json');
   } else {
     lines.push(`${found} Community scan stays free.`);
     lines.push('  • Not yet unlocked: HTML dashboard, Zero-PII JSON export, MCP server.');
