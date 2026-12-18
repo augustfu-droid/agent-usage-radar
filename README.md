@@ -22,6 +22,13 @@
 
 **Trial timing** — On a fresh setup, the first `scan`, `status` check or MCP server launch starts a single 14-day Pro trial. No card is required. `scan` and `sync-prices` remain free after it ends.
 
+**If `npx` resolves an older version** — the newest build is also attached to each [GitHub Release](https://github.com/augustfu-droid/agent-usage-radar/releases/latest) as a tarball, which installs identically and needs no registry:
+
+```bash
+npm install -g https://github.com/augustfu-droid/agent-usage-radar/releases/latest/download/agent-usage-radar-1.2.3.tgz
+agent-usage-radar scan
+```
+
 ```bash
 # 1. Forever-free MIT CLI usage summary (Host + WSL2)
 npx agent-usage-radar scan
