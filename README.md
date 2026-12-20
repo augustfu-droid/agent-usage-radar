@@ -29,6 +29,8 @@ npm install -g https://github.com/augustfu-droid/agent-usage-radar/releases/late
 agent-usage-radar scan
 ```
 
+npm currently serves 1.2.1; the 1.2.3 tarball above is the newest build.
+
 ```bash
 # 1. Forever-free MIT CLI usage summary (Host + WSL2)
 npx agent-usage-radar scan
@@ -97,7 +99,7 @@ codex plugin marketplace add augustfu-droid/agent-usage-radar
 codex plugin add agent-usage-radar@kestrel-radar
 ```
 
-Both plugins run `npx -y agent-usage-radar@1.2.3 mcp`. The first run can download the package from npm. A tool call checks local usage logs, including accessible WSL distributions by default. Your client receives the results and may share them with its model provider. For a host-only check, ask your agent to run `get_ai_usage_summary` with `includeWsl` set to `false`.
+Both plugins run `npx -y agent-usage-radar@1.2.1 mcp`. The first run can download the package from npm. A tool call checks local usage logs, including accessible WSL distributions by default. Your client receives the results and may share them with its model provider. For a host-only check, ask your agent to run `get_ai_usage_summary` with `includeWsl` set to `false`.
 
 ### Manual MCP configuration
 
@@ -108,7 +110,7 @@ To configure Radar without a marketplace, add the following entry to your client
   "mcpServers": {
     "agent-usage-radar": {
       "command": "npx",
-      "args": ["-y", "agent-usage-radar@1.2.3", "mcp"]
+      "args": ["-y", "agent-usage-radar@1.2.1", "mcp"]
     }
   }
 }
