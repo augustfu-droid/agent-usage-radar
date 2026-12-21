@@ -11,6 +11,6 @@ test('Pro upgrade notice includes checkout URL, price, payment methods, and acti
   assert.match(PRO_UPGRADE_NOTICE, /Alipay/);
   assert.match(PRO_UPGRADE_NOTICE, /agent-usage-radar activate/);
 
-  const cliSrc = fs.readFileSync(path.resolve('bin/agent-radar.mjs'), 'utf8');
+  const cliSrc = fs.readFileSync(path.resolve('bin/main.mjs'), 'utf8');
   assert.match(cliSrc, /function requirePro\(\)[\s\S]*?console\.error\(PRO_UPGRADE_NOTICE\);[\s\S]*?process\.exitCode = 2;/);
 });

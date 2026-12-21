@@ -12,7 +12,7 @@ import { promisify } from 'node:util';
 import { assertZeroPii } from '../src/utils/sanitize.mjs';
 
 const exec = promisify(execFile);
-const cli = fileURLToPath(new URL('../bin/agent-radar.mjs', import.meta.url));
+const cli = fileURLToPath(new URL('../bin/main.mjs', import.meta.url));
 const dir = await mkdtemp(path.join(os.tmpdir(), 'radar-cli-check-'));
 const env = { ...process.env, AGENT_RADAR_HOME: dir };
 const run = (args) => exec(process.execPath, [cli, ...args], { env, timeout: 120_000, maxBuffer: 4_000_000 });

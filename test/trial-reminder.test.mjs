@@ -67,7 +67,7 @@ test('the last day is worded distinctly from the countdown days', () => {
 });
 
 test('CLI prints the reminder to stderr and never on status', () => {
-  const cliSrc = fs.readFileSync(path.resolve('bin/agent-radar.mjs'), 'utf8');
+  const cliSrc = fs.readFileSync(path.resolve('bin/main.mjs'), 'utf8');
   // The reminder must go to stderr so a JSON/HTML report on stdout stays parseable.
   assert.match(cliSrc, /console\.error\(notice\)/);
   assert.match(cliSrc, /function maybeRemindTrial\(command\)[\s\S]*?command === 'status'[\s\S]*?return;/);

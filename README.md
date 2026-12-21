@@ -3,7 +3,7 @@
 **Zero-dependency local AI agent token & AIGC credit auditor across macOS, Windows, Linux & WSL2.**
 
 [![npm version](https://img.shields.io/npm/v/agent-usage-radar?color=14B8A6&style=flat-square)](https://www.npmjs.com/package/agent-usage-radar)
-[![Node >=24](https://img.shields.io/badge/node-%3E%3D24%20(node%3Asqlite)-38BDF8?style=flat-square)](https://nodejs.org/)
+[![Node >=22.13](https://img.shields.io/badge/node-%3E%3D22.13%20(node%3Asqlite)-38BDF8?style=flat-square)](https://nodejs.org/)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-22C55E?style=flat-square)](./package.json)
 [![Tests](https://img.shields.io/badge/tests-105%2F105%20passing-22C55E?style=flat-square)](./test)
 [![License: MIT](https://img.shields.io/badge/license-MIT%20Core-F59E0B?style=flat-square)](./package.json)
@@ -13,7 +13,7 @@
 
 [![Agent Usage Radar — Local AI Agent Token & AIGC Credit Auditor](https://kestreldevtools.site/media/agent-radar-promo-banner.png)](https://kestreldevtools.site/radar.html)
 
-> **Reads usage logs locally · No usage telemetry · Node.js 24+ (`node:sqlite`)**
+> **Reads usage logs locally · No usage telemetry · Node.js 22.13+ (`node:sqlite`)**
 > Radar saves license state and may store usage history locally. MCP clients receive report data. See [installation and data access](#install-the-mcp-plugin-in-claude-code-or-codex) before enabling the plugin.
 > Audits **38+ local AI coding agents, IDEs, gateways & AIGC studios** — OpenAI Codex, Claude Code, Google Antigravity, Nous Hermes (Host & WSL2), Cursor, Windsurf, Zed AI, Aider, Cline/Roo, JetBrains Junie, Alibaba Qoder, WorkBuddy, Dreamina/Jimeng, Volcengine Ark, MiniMax, Kimi, Trae, LM Studio, and more.
 
@@ -81,7 +81,7 @@ npx agent-usage-radar mcp
 
 ### Install the MCP plugin in Claude Code or Codex
 
-You'll need Node.js 24+ and `npx` on your PATH. Pick one method per client. Skip the plugin if you already configured Radar manually in that client.
+You'll need Node.js 22.13+ and `npx` on your PATH. Pick one method per client. Skip the plugin if you already configured Radar manually in that client.
 
 **Before enabling the plugin** — Your client may launch MCP immediately and start the 14-day trial. After the trial, MCP requires a [Pro license](#community-mit-vs-pro-perpetual-buyout).
 
@@ -139,7 +139,7 @@ node bin/agent-radar.mjs status
 <details>
 <summary><strong>中文说明 / Chinese Documentation</strong></summary>
 
-本地 AI 工具用量统计。使用 Node.js 24 原生模块（`node:sqlite`）读取 Windows、macOS、Linux 和 Windows 下 WSL 的用量来源，零 npm 外部依赖、100% 本地只读、零遥测。
+本地 AI 工具用量统计。使用 Node.js 22.13 起的原生模块（`node:sqlite`）读取 Windows、macOS、Linux 和 Windows 下 WSL 的用量来源，零 npm 外部依赖、100% 本地只读、零遥测。
 
 ### 常用命令
 

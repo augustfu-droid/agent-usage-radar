@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const cli = fs.readFileSync(path.join(__dirname, '..', 'bin', 'agent-radar.mjs'), 'utf8');
+const cli = fs.readFileSync(path.join(__dirname, '..', 'bin', 'main.mjs'), 'utf8');
 const closing = fs.readFileSync(
   path.join(__dirname, '..', 'src', 'license', 'trial-and-buyout.mjs'),
   'utf8'

@@ -58,7 +58,7 @@ test('every note carries the checkout url and the price', () => {
 
 test('scan output ends with the note instead of a bare row of equals', async () => {
   const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../bin/agent-radar.mjs', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../bin/main.mjs', import.meta.url), 'utf8');
   // The closing note has to be the last thing printed, and it must be gated on
   // the function rather than inlined, so license state stays in one module.
   assert.match(src, /const closing = scanClosingNote\(loadOrInitLicenseState\(\), s\.totalActualUsd\)/);

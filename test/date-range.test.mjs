@@ -75,7 +75,7 @@ test('aggregateRecords filters by dateRange, populates dailyBreakdown, and prese
 });
 
 test('CLI rejects invalid --from date cleanly with exit code 2', () => {
-  const cliPath = path.resolve('bin/agent-radar.mjs');
+  const cliPath = path.resolve('bin/main.mjs');
   const res = spawnSync(process.execPath, [cliPath, 'scan', '--from', '2026-02-30'], {
     encoding: 'utf8',
     windowsHide: true,
