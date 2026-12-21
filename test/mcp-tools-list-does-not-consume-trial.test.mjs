@@ -89,6 +89,7 @@ test('the free tier is a real set of tools, not a slogan', async () => {
   assert.equal(isFreeMcpTool('check_daily_token_budget'), true);
   assert.equal(isFreeMcpTool('get_ai_usage_summary'), false);
   assert.equal(isFreeMcpTool('get_model_cost_breakdown'), false);
+  assert.equal(isFreeMcpTool('forecast_monthly_budget'), false);
 
   // A free tool that is not in the server would advertise nothing.
   const src = fs.readFileSync(new URL('../src/mcp/server.mjs', import.meta.url), 'utf8');

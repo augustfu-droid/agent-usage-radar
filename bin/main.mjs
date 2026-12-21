@@ -10,18 +10,21 @@ import { PRICE_FEED_SCHEMA_UNSUPPORTED, PRICING_SCHEMA_VERSION, syncPricingCatal
 import { loadOrInitLicenseState, peekLicenseState, activateBuyoutLicense, PRO_UPGRADE_NOTICE, trialReminder, scanClosingNote, clampFreeExportRange, freeExportNote } from '../src/license/trial-and-buyout.mjs';
 import { assertZeroPii, publicLicenseStatus } from '../src/utils/sanitize.mjs';
 import { startMcpServer } from '../src/mcp/server.mjs';
+import { computeBudgetForecast, formatBudgetTerminal } from '../src/budget/forecast.mjs';
 
 const commands = {
   scan: ['no-wsl', 'from', 'to'],
+  budget: ['monthly', 'daily', 'window', 'recorded-only', 'json', 'no-wsl'],
   html: ['out', 'no-wsl', 'from', 'to'],
   json: ['out', 'no-wsl', 'from', 'to'],
   'sync-prices': [], status: [], activate: [], ui: ['port', 'no-open', 'no-wsl'],
   mcp: [], help: [],
 };
-const stringFlags = new Set(['out', 'port', 'from', 'to']);
+const stringFlags = new Set(['out', 'port', 'from', 'to', 'monthly', 'daily', 'window']);
 
 const errorByCommand = {
   scan: 'Scan failed. Run status to check the local installation.',
+  budget: 'Budget forecast failed. Check local storage and budget flags.',
   json: 'JSON export failed. Check local storage and the destination.',
   html: 'HTML export failed. Check local storage and the destination.',
   status: 'License status unavailable.',
@@ -123,6 +126,8 @@ Agent Usage Radar
 Usage:
   agent-radar scan [--no-wsl] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
                                              Terminal usage summary (free)
+  agent-radar budget --monthly <USD> [--daily <USD>] [--window 7] [--recorded-only] [--json]
+                                             Burn-rate & overrun forecast (Trial / Pro)
   agent-radar json [--out file.json] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
                                              Zero-PII JSON export (free: last 7 days)
   agent-radar sync-prices [url]              Update local pricing catalog (free)
@@ -148,6 +153,29 @@ function parseCommand(args) {
   if ('port' in values && (!/^\d{1,5}$/.test(values.port) || +values.port < 1 || +values.port > 65535)) throw new Error('Invalid port');
   if ('from' in values && !values.from.trim()) throw new Error('Invalid date range');
   if ('to' in values && !values.to.trim()) throw new Error('Invalid date range');
+  if (command === 'budget') {
+    const parsePos = (raw, name) => {
+      if (raw === undefined) return null;
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n <= 0) throw new Error(`Invalid ${name}`);
+      return n;
+    };
+    const monthlyBudgetUsd = parsePos(values.monthly, 'monthly budget');
+    const dailyBudgetUsd = parsePos(values.daily, 'daily budget');
+    if (monthlyBudgetUsd === null && dailyBudgetUsd === null) {
+      throw Object.assign(new Error('Specify --monthly <USD> and/or --daily <USD> (example: agent-radar budget --monthly 200).'), { userMessage: true });
+    }
+    const windowDays = values.window === undefined ? 7 : Number(values.window);
+    if (!Number.isInteger(windowDays) || windowDays < 1 || windowDays > 31) {
+      throw new Error('Invalid window');
+    }
+    return {
+      command,
+      values: { ...values, monthlyBudgetUsd, dailyBudgetUsd, windowDays },
+      argument: undefined,
+      dateRange: null,
+    };
+  }
   const dateRange = validateDateRange({ from: values.from, to: values.to });
   return { command, values, argument: positionals[0], dateRange };
 }
@@ -168,8 +196,8 @@ async function main() {
   let parsed;
   try {
     parsed = parseCommand(process.argv.slice(2));
-  } catch {
-    console.error('Invalid command or arguments. Run agent-radar help.');
+  } catch (err) {
+    console.error(err?.userMessage ? err.message : 'Invalid command or arguments. Run agent-radar help.');
     process.exitCode = 2;
     return;
   }
@@ -196,6 +224,24 @@ async function main() {
         await activateBuyoutLicense(argument);
         console.log('Signed Pro license activated.');
         break;
+      case 'budget': {
+        if (!requirePro()) break;
+        const report = await runFullScan({ includeWsl: !values['no-wsl'] });
+        assertZeroPii(report);
+        const forecast = computeBudgetForecast(report, {
+          monthlyBudgetUsd: values.monthlyBudgetUsd,
+          dailyBudgetUsd: values.dailyBudgetUsd,
+          windowDays: values.windowDays,
+          recordedOnly: Boolean(values['recorded-only']),
+        });
+        assertZeroPii(forecast);
+        if (values.json) {
+          process.stdout.write(JSON.stringify(forecast, null, 2) + '\n');
+        } else {
+          console.log(formatBudgetTerminal(forecast));
+        }
+        break;
+      }
       case 'mcp':
         // Never gated at the door. The server decides per tool, because exactly
         // one tool is free forever: gating the whole process meant a free user

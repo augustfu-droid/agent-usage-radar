@@ -82,7 +82,7 @@ jobs:
       - name: Pack and check the tarball actually contains the CLI
         run: |
           npm pack --dry-run 2>&1 | tee /tmp/pack.txt
-          for must in bin/agent-radar.mjs bin/main.mjs src/license/trial-and-buyout.mjs; do
+          for must in bin/agent-radar.mjs bin/main.mjs src/budget/forecast.mjs src/license/trial-and-buyout.mjs; do
             grep -q "$must" /tmp/pack.txt || { echo "tarball is missing $must" >&2; exit 1; }
           done
 

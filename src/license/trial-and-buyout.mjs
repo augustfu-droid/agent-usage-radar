@@ -94,7 +94,7 @@ export function trialReminder(status) {
   const tail = days === 1 ? 'last day of the Pro trial' : `${days} days left in the Pro trial`;
   return [
     `Heads up: ${tail}.`,
-    '  • Keep full history, the dashboard and the cost-breakdown MCP tools:',
+    '  • Keep budget overrun forecasts, full history, the dashboard and the cost-breakdown MCP tools:',
     `  • Early-Bird Pro ($14.90 one-time · 3 devices · Card / Apple Pay / Alipay): ${BUYOUT_CHECKOUT_GLOBAL}`,
     '  • Already have a key? npx agent-usage-radar activate <your-license-key>',
     `  • Community stays free: scan, sync-prices, last-${FREE_EXPORT_DAYS}-days json, MCP budget check.`,
@@ -119,6 +119,7 @@ export function scanClosingNote(status, knownUsd) {
     // The trial is an unopened offer, not a running clock. Saying "active"
     // here would be a lie the user can check with `status`.
     lines.push(`${found} Your ${TRIAL_DAYS}-day Pro trial has not started yet.`);
+    lines.push('  • Forecast when you will hit your monthly cap: npx agent-usage-radar budget --monthly 200');
     lines.push('  • Start it when you want the dashboard: npx agent-usage-radar html');
     lines.push('  • Machine-readable copy: npx agent-usage-radar json --out usage.json');
   } else if (status?.tier === 'pro_trial' && status.active === true) {
@@ -128,6 +129,7 @@ export function scanClosingNote(status, knownUsd) {
     // A trial only converts if the user actually touches a Pro feature while it
     // is still on. Naming the exact command is the difference between "unlocked"
     // (abstract) and "run this now" (action).
+    lines.push('  • Forecast monthly overrun & top burn drivers: npx agent-usage-radar budget --monthly 200');
     lines.push('  • Turn this into a dashboard you can keep: npx agent-usage-radar html');
     lines.push('  • Machine-readable copy: npx agent-usage-radar json --out usage.json');
   } else {
@@ -137,7 +139,7 @@ export function scanClosingNote(status, knownUsd) {
     lines.push(`${found} Community scan stays free.`);
     lines.push(`  • Free now: last-${FREE_EXPORT_DAYS}-days JSON export — npx agent-usage-radar json --out usage.json`);
     lines.push('  • Free forever for agents: the MCP budget check — npx agent-usage-radar mcp');
-    lines.push('  • Pro adds: full history, the HTML dashboard, and the cost-breakdown MCP tools.');
+    lines.push('  • Pro adds: monthly overrun forecasts, full history, the HTML dashboard, and the cost-breakdown MCP tools.');
   }
   lines.push(`  • Keep them for good ($14.90 one-time · 3 devices): ${BUYOUT_CHECKOUT_GLOBAL}`);
   lines.push('  • Full command reference: npx agent-usage-radar help');
