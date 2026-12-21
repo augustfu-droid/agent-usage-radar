@@ -1,13 +1,13 @@
 {
   "name": "agent-usage-radar",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "description": "Zero-dependency local AI agent token, prompt cache, and AIGC credit auditor + stdio MCP server across macOS, Windows, and WSL2.",
   "mcpServers": {
     "agent-usage-radar": {
       "command": "npx",
       "args": [
         "-y",
-        "agent-usage-radar@1.2.7",
+        "agent-usage-radar@1.2.8",
         "mcp"
       ]
     }
