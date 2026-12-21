@@ -4,19 +4,19 @@
 import readline from 'node:readline';
 import os from 'node:os';
 import { runFullScan } from '../engine/scan-all.mjs';
-import { loadOrInitLicenseState, peekLicenseState } from '../license/trial-and-buyout.mjs';
+import { loadOrInitLicenseState, isFreeMcpTool, FREE_MCP_TOOLS } from '../license/trial-and-buyout.mjs';
 import { assertZeroPii } from '../utils/sanitize.mjs';
 
 const includeWsl = { type: 'boolean', description: 'Include default WSL accounts (default true).' };
 const tools = [
   {
     name: 'get_ai_usage_summary',
-    description: 'Return local, anonymized usage with recorded and estimated amounts and pricing coverage.',
+    description: 'Return local, anonymized usage with recorded and estimated amounts and pricing coverage. Requires Pro.',
     inputSchema: { type: 'object', properties: { includeWsl } },
   },
   {
     name: 'get_model_cost_breakdown',
-    description: 'Return per-vendor and per-model token usage and known USD/CNY values.',
+    description: 'Return per-vendor and per-model token usage and known USD/CNY values. Requires Pro.',
     inputSchema: {
       type: 'object',
       properties: { includeWsl, limit: { type: 'integer', minimum: 0, maximum: 100, default: 15 } },
@@ -24,13 +24,21 @@ const tools = [
   },
   {
     name: 'check_daily_token_budget',
-    description: 'Compare observed UTC-day usage against a USD threshold and flag gaps in coverage.',
+    description: 'Compare observed UTC-day usage against a USD threshold and flag gaps in coverage. Free forever.',
     inputSchema: {
       type: 'object',
       properties: { includeWsl, dailyBudgetUsd: { type: 'number', minimum: 0, default: 20 } },
     },
   },
 ];
+
+// The listing tells an agent which tools it may actually use, so a free install
+// never sees a tool it will only be refused. `annotations` carries the tier:
+// a client that surfaces it can show the upsell without a failed call first.
+const advertisedTools = tools.map((tool) => ({
+  ...tool,
+  annotations: { tier: isFreeMcpTool(tool.name) ? 'community' : 'pro' },
+}));
 
 function send(message) {
   process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');
@@ -131,7 +139,7 @@ export async function startMcpServer() {
           result: {
             protocolVersion: '2024-11-05',
             capabilities: { tools: {} },
-            serverInfo: { name: 'agent-usage-radar', version: '1.2.10' },
+            serverInfo: { name: 'agent-usage-radar', version: '1.2.11' },
           },
         });
       } else if (method === 'ping') {
@@ -142,13 +150,12 @@ export async function startMcpServer() {
         // initializer started the 14-day clock for a user who had only added
         // the server to their config, so the probe decides entry here and the
         // initializer is left to a call that actually runs a tool.
-        const admitted = method === 'tools/list' ? peekLicenseState().active : loadOrInitLicenseState().active;
-        if (!admitted) {
-          sendError(id, -32001, 'Active trial or signed Pro license required');
-          continue;
-        }
+        //
+        // The listing itself is always answered. A client whose tool list is
+        // empty looks broken, and the free budget check is the one thing an
+        // agent should be able to call before anyone pays anything.
         if (method === 'tools/list') {
-          send({ id, result: { tools } });
+          send({ id, result: { tools: advertisedTools } });
           continue;
         }
 
@@ -158,8 +165,25 @@ export async function startMcpServer() {
           continue;
         }
 
+        // The free tier does not consult the licence at all. Tying it to
+        // `active` was wrong in a way only an expired install shows: a user
+        // whose trial ended in March could not run the free budget check in
+        // July, because "free" had been implemented as "trial still valid".
+        // Pro tools still start the trial on first real use, so a new user
+        // reaches the dashboard on the same run that asks for it, and calling
+        // the free tool never starts a clock they did not ask to start.
+        const proTool = !isFreeMcpTool(name);
+        if (proTool && !loadOrInitLicenseState().active) {
+          sendError(id, -32001,
+            `Pro tool. Free forever: ${FREE_MCP_TOOLS.join(', ')}. An active trial or a signed Pro license also unlocks this one.`);
+          continue;
+        }
+
         const report = await runFullScan({ includeWsl: args.includeWsl !== false, persistLedger: false });
-        if (!loadOrInitLicenseState().active) {
+        // Re-check after the scan, because a long scan can outlive a trial that
+        // was on its last hour. The free tool is exempt for the same reason it
+        // was exempt above: it never depended on the licence in the first place.
+        if (proTool && !loadOrInitLicenseState().active) {
           sendError(id, -32001, 'Active trial or signed Pro license required');
           continue;
         }

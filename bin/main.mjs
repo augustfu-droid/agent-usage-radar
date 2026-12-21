@@ -7,7 +7,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { runFullScan, validateDateRange } from '../src/engine/scan-all.mjs';
 import { PRICE_FEED_SCHEMA_UNSUPPORTED, PRICING_SCHEMA_VERSION, syncPricingCatalog } from '../src/pricing/catalog.mjs';
-import { loadOrInitLicenseState, peekLicenseState, activateBuyoutLicense, PRO_UPGRADE_NOTICE, trialReminder, scanClosingNote } from '../src/license/trial-and-buyout.mjs';
+import { loadOrInitLicenseState, peekLicenseState, activateBuyoutLicense, PRO_UPGRADE_NOTICE, trialReminder, scanClosingNote, clampFreeExportRange, freeExportNote } from '../src/license/trial-and-buyout.mjs';
 import { assertZeroPii, publicLicenseStatus } from '../src/utils/sanitize.mjs';
 import { startMcpServer } from '../src/mcp/server.mjs';
 
@@ -122,16 +122,15 @@ Agent Usage Radar
 
 Usage:
   agent-radar scan [--no-wsl] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
-                                             Terminal usage summary
-  agent-radar html [--out file.html] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
-                                             Offline bilingual dashboard (Trial / Pro)
+                                             Terminal usage summary (free)
   agent-radar json [--out file.json] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
-                                             Zero-PII JSON export (Trial / Pro)
-  agent-radar sync-prices [url]              Update local pricing catalog
-  agent-radar status                         Show local trial or licensed status
+                                             Zero-PII JSON export (free: last 7 days)
+  agent-radar sync-prices [url]              Update local pricing catalog (free)
+  agent-radar status                         Show local trial or licensed status (free)
   agent-radar activate <signed-key>          Activate a supported signed license
+  agent-radar html [--out file.html]         Offline bilingual dashboard (Trial / Pro)
   agent-radar ui [--port 7788] [--no-open]   Local browser dashboard (Trial / Pro)
-  agent-radar mcp                            Stdio MCP server (Trial / Pro)
+  agent-radar mcp                            Stdio MCP server (budget check free, rest Trial / Pro)
 `);
 }
 
@@ -198,7 +197,12 @@ async function main() {
         console.log('Signed Pro license activated.');
         break;
       case 'mcp':
-        if (requirePro()) await startMcpServer();
+        // Never gated at the door. The server decides per tool, because exactly
+        // one tool is free forever: gating the whole process meant a free user
+        // could not even reach the budget check, which is the habit the free
+        // tier exists to build. Refusing the process also looked to a client
+        // like a broken server rather than a paid feature.
+        await startMcpServer();
         break;
       case 'ui': {
         if (!requirePro()) break;
@@ -207,25 +211,33 @@ async function main() {
         break;
       }
       default: {
-        if (command !== 'scan' && !requirePro()) break;
-        const report = await runFullScan({ includeWsl: !values['no-wsl'], dateRange });
+        // `json` is free inside the 7-day window: an export the user cannot take
+        // anywhere made the free tier mute. `html` and `ui` stay behind the gate
+        // because the dashboard is the thing worth paying for.
+        const freeExport = command === 'json';
+        if (command !== 'scan' && !freeExport && !requirePro()) break;
+        const effectiveRange = freeExport && !needPro()
+          ? clampFreeExportRange(dateRange).range
+          : dateRange;
+        const report = await runFullScan({ includeWsl: !values['no-wsl'], dateRange: effectiveRange });
         assertZeroPii(report);
         if (command === 'scan') {
           printTerminalSummary(report);
-        } else if (requirePro()) {
-          if (command === 'json') {
-            const serialized = JSON.stringify(report, null, 2) + '\n';
-            if (values.out) {
-              writeReport(values.out, serialized);
-              console.log('Saved Zero-PII JSON report.');
-            } else {
-              process.stdout.write(serialized);
-            }
+        } else if (command === 'json') {
+          const serialized = JSON.stringify(report, null, 2) + '\n';
+          if (values.out) {
+            writeReport(values.out, serialized);
+            console.log('Saved Zero-PII JSON report.');
           } else {
-            const { renderHtmlDashboard } = await import('../src/report/html-dashboard.mjs');
-            writeReport(values.out ?? 'agent-usage-radar-report.html', renderHtmlDashboard(report));
-            console.log('Saved Zero-PII bilingual HTML report.');
+            process.stdout.write(serialized);
           }
+          // Say what was cut, in the same breath as what was written: a report
+          // that silently covers fewer days than asked for reads as a data bug.
+          if (!needPro() && clampFreeExportRange(dateRange).clamped) console.error(freeExportNote(effectiveRange));
+        } else if (requirePro()) {
+          const { renderHtmlDashboard } = await import('../src/report/html-dashboard.mjs');
+          writeReport(values.out ?? 'agent-usage-radar-report.html', renderHtmlDashboard(report));
+          console.log('Saved Zero-PII bilingual HTML report.');
         }
         break;
       }

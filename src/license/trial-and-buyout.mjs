@@ -11,8 +11,63 @@ import { DatabaseSync } from 'node:sqlite';
 
 export const TRIAL_DAYS = 14;
 export const BUYOUT_CHECKOUT_GLOBAL = 'https://kestreldevtools.site/radar.html#buy';
+
+/** The free tier is a product, not a refusal.
+ *
+ * The whole product used to sit behind one price: `scan` printed a terminal
+ * summary and every other surface — the dashboard, the export, the whole MCP
+ * server — returned an upgrade notice. A user therefore had to pay $14.90 to
+ * find out whether the tool knew anything they did not already know, which is
+ * the wrong order. Everything below `FREE_EXPORT_DAYS` and `FREE_MCP_TOOLS`
+ * is decided here so the CLI, the MCP door and the marketing copy cannot drift
+ * apart: one constant changes every surface that names a limit.
+ */
+export const FREE_EXPORT_DAYS = 7;
+
+/** MCP tools an unlicensed install may call, forever, without starting the
+ * trial. Exactly one is free on purpose: a budget check is the thing an agent
+ * can run on every session, so it becomes a habit. The two that answer "where
+ * did the money actually go" stay Pro — that is the question worth paying for.
+ */
+export const FREE_MCP_TOOLS = ['check_daily_token_budget'];
+
+export const isFreeMcpTool = (name) => FREE_MCP_TOOLS.includes(name);
+
+/** The free export window, expressed as a date range.
+ *
+ * `json` used to be a hard Pro gate, so a user who had not paid could not take
+ * their own numbers anywhere — not into a spreadsheet, not into a ticket. That
+ * made the free tier mute. Seven days is enough to prove the numbers are real
+ * and to answer "what did this week cost", while lifetime history and the
+ * dashboard stay the reason to buy.
+ *
+ * Only ever narrows: a Pro range passes through untouched, and a range the user
+ * typed is honoured when it already fits inside the window.
+ */
+export function clampFreeExportRange(range, nowMs = Date.now()) {
+  const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const toDay = day(nowMs);
+  const fromDay = day(nowMs - (FREE_EXPORT_DAYS - 1) * 86400_000);
+  const from = range?.from && range.from > fromDay ? range.from : fromDay;
+  const to = range?.to && range.to < toDay ? range.to : toDay;
+  if (from > to) return { range: { from: toDay, to: toDay }, clamped: true };
+  const clamped = !range || range.from !== from || range.to !== to;
+  return { range: { from, to }, clamped };
+}
+
+/** Said after a clamped export. Names what was cut and what was kept, because
+ * an export that silently returns fewer days than asked for is a data bug from
+ * the user's side of the screen. */
+export function freeExportNote(range) {
+  return [
+    `Community export covers the last ${FREE_EXPORT_DAYS} days (${range.from} to ${range.to}).`,
+    '  • Full history, the dashboard and the "$ where did it go" MCP tools are Pro:',
+    `  • Early-Bird Pro ($14.90 one-time · 3 devices): ${BUYOUT_CHECKOUT_GLOBAL}`,
+  ].join('\n');
+}
+
 export const PRO_UPGRADE_NOTICE = [
-  'This command requires an active 14-day trial or a Pro license (Community `scan` & `sync-prices` stay free forever).',
+  'Pro feature. Community stays free forever: `scan`, `sync-prices`, a 7-day `json` export, and the MCP budget check.',
   '  • Check status : npx agent-usage-radar status',
   `  • Early-Bird Pro ($14.90 one-time · 3 devices · Card / Apple Pay / Alipay): ${BUYOUT_CHECKOUT_GLOBAL}`,
   '  • Activate key : npx agent-usage-radar activate <your-license-key>',
@@ -39,10 +94,10 @@ export function trialReminder(status) {
   const tail = days === 1 ? 'last day of the Pro trial' : `${days} days left in the Pro trial`;
   return [
     `Heads up: ${tail}.`,
-    '  • Keep the dashboard, JSON export and MCP server after it ends:',
+    '  • Keep full history, the dashboard and the cost-breakdown MCP tools:',
     `  • Early-Bird Pro ($14.90 one-time · 3 devices · Card / Apple Pay / Alipay): ${BUYOUT_CHECKOUT_GLOBAL}`,
     '  • Already have a key? npx agent-usage-radar activate <your-license-key>',
-    '  • Community `scan` & `sync-prices` stay free forever.',
+    `  • Community stays free: scan, sync-prices, last-${FREE_EXPORT_DAYS}-days json, MCP budget check.`,
   ].join('\n');
 }
 
@@ -76,8 +131,13 @@ export function scanClosingNote(status, knownUsd) {
     lines.push('  • Turn this into a dashboard you can keep: npx agent-usage-radar html');
     lines.push('  • Machine-readable copy: npx agent-usage-radar json --out usage.json');
   } else {
+    // The free tier is a product. Listing only what is locked told a user the
+    // tool was useless to them, which is how a free tier gets uninstalled
+    // instead of upgraded. Name the two things that work right now.
     lines.push(`${found} Community scan stays free.`);
-    lines.push('  • Not yet unlocked: HTML dashboard, Zero-PII JSON export, MCP server.');
+    lines.push(`  • Free now: last-${FREE_EXPORT_DAYS}-days JSON export — npx agent-usage-radar json --out usage.json`);
+    lines.push('  • Free forever for agents: the MCP budget check — npx agent-usage-radar mcp');
+    lines.push('  • Pro adds: full history, the HTML dashboard, and the cost-breakdown MCP tools.');
   }
   lines.push(`  • Keep them for good ($14.90 one-time · 3 devices): ${BUYOUT_CHECKOUT_GLOBAL}`);
   lines.push('  • Full command reference: npx agent-usage-radar help');

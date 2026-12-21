@@ -1,6 +1,6 @@
 {
   "name": "agent-usage-radar",
-  "version": "1.2.4",
+  "version": "1.2.11",
   "description": "Compare local AI usage, cache hits and estimated costs. Requires Node.js 24+. Starting MCP can start the 14-day Pro trial.",
   "author": {
     "name": "Kestrel DevTools",

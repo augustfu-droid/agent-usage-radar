@@ -21,9 +21,14 @@ test('trial and community get different feature framing', () => {
   // trial only converts if the user actually touches a Pro feature.
   assert.match(trial, /agent-usage-radar html/);
   assert.match(trial, /agent-usage-radar json/);
-  // Community must not advertise commands that would only be refused.
+  // Community gets the dashboard sold to it, because that is still Pro only...
   assert.doesNotMatch(free, /agent-usage-radar html/);
-  assert.match(free, /Not yet unlocked/);
+  // ...but it must be told what already works. A free tier that only lists
+  // locked features reads as "this product is useless to me", which is how a
+  // free install gets uninstalled instead of upgraded.
+  assert.match(free, /agent-usage-radar json/, 'the free export must be named, it is real');
+  assert.match(free, /agent-usage-radar mcp/, 'the free MCP budget check must be named');
+  assert.doesNotMatch(free, /Not yet unlocked/, 'the old all-locked wording is gone');
 });
 
 test('a paid license is never sold to again', () => {

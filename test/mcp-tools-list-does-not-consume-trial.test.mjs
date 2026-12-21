@@ -53,25 +53,46 @@ test('the initializer does start the clock, so a handshake must not call it', ()
   assert.equal(manager.peekStatus().code, 'TRIAL_ACTIVE', 'same clock: the trial is now running');
 }));
 
-test('MCP tools/list is admitted through the probe, not the initializer', () => {
+test('MCP admission sends the listing and the free tool past the licence', () => {
   // A subprocess test cannot isolate the state directory: productionManager()
   // resolves it from os.userInfo().homedir, which no env var overrides on macOS.
   // Guard the wiring in source, and prove the semantics above.
   const src = fs.readFileSync(new URL('../src/mcp/server.mjs', import.meta.url), 'utf8');
-  // Exactly one expression decides entry, and it must send `tools/list` to the
-  // probe. Matching on the whole branch is too loose: the branch legitimately
-  // mentions the initializer for `tools/call`, which *is* real use.
-  const gate = src.match(/const admitted = ([^;]+);/);
-  assert.ok(gate, 'the door must decide admission in one named expression');
-  assert.match(gate[1], /peekLicenseState\(\)/, 'admission must be able to use the probe');
-  assert.match(gate[1], /method === 'tools\/list' \? peekLicenseState\(\)\.active :/,
-    'tools/list specifically must take the probe branch');
-  assert.match(gate[1], /: loadOrInitLicenseState\(\)\.active/,
-    'only a real tool call may start the trial');
+
+  // The listing is answered unconditionally: a client whose tool list is empty
+  // looks broken, and the free budget check must be visible before anyone pays.
+  const list = src.match(/if \(method === 'tools\/list'\) \{\s*send\(\{ id, result: \{ tools: ([^}]+)\} \}\)/);
+  assert.ok(list, 'tools/list must answer without a licence check');
+  assert.match(list[1], /advertisedTools/, 'the listing must carry the tier annotations');
+
+  // The gate keys on whether the requested tool is Pro, and nothing else. A
+  // gate that keys on the licence state at all reintroduces the bug where an
+  // expired trial also lost the free tool.
+  const gate = src.match(/const proTool = ([^;]+);/);
+  assert.ok(gate, 'the door must decide the tier in one named expression');
+  assert.equal(gate[1].trim(), '!isFreeMcpTool(name)');
+
+  // Every refusal is guarded by `proTool`: a free tool must reach the scan.
+  const refusals = src.match(/if \(proTool && !loadOrInitLicenseState\(\)\.active\)/g) ?? [];
+  assert.equal(refusals.length, 2, 'both the pre-scan and post-scan gate must exempt free tools');
 
   const imports = src.match(/import\s*\{([^}]+)\}\s*from\s*'\.\.\/license\/trial-and-buyout\.mjs'/);
   assert.ok(imports, 'the door must import from the licence module');
-  assert.match(imports[1], /peekLicenseState/, 'peekLicenseState must be imported');
+  assert.match(imports[1], /isFreeMcpTool/, 'the free tool set must be the single source of truth');
+});
+
+test('the free tier is a real set of tools, not a slogan', async () => {
+  const { FREE_MCP_TOOLS, isFreeMcpTool } = await import('../src/license/trial-and-buyout.mjs');
+  // Exactly one free tool, and it is the habit-forming one. If this ever grows
+  // to include the cost breakdown there is nothing left to buy.
+  assert.deepEqual(FREE_MCP_TOOLS, ['check_daily_token_budget']);
+  assert.equal(isFreeMcpTool('check_daily_token_budget'), true);
+  assert.equal(isFreeMcpTool('get_ai_usage_summary'), false);
+  assert.equal(isFreeMcpTool('get_model_cost_breakdown'), false);
+
+  // A free tool that is not in the server would advertise nothing.
+  const src = fs.readFileSync(new URL('../src/mcp/server.mjs', import.meta.url), 'utf8');
+  for (const name of FREE_MCP_TOOLS) assert.ok(src.includes(`name: '${name}'`), `${name} must exist in the server`);
 });
 
 test('the MCP server advertises the published version, not a stale one', () => {
