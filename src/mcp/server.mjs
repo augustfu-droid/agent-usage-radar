@@ -131,7 +131,7 @@ export async function startMcpServer() {
           result: {
             protocolVersion: '2024-11-05',
             capabilities: { tools: {} },
-            serverInfo: { name: 'agent-usage-radar', version: '1.2.9' },
+            serverInfo: { name: 'agent-usage-radar', version: '1.2.10' },
           },
         });
       } else if (method === 'ping') {
