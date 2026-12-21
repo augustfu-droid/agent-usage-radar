@@ -1,7 +1,7 @@
 {
   "name": "agent-usage-radar",
   "mcpName": "io.github.augustfu-droid/agent-usage-radar",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "Local-first Zero-PII universal AI agent, IDE, CLI, and AIGC multimedia token & credit usage radar across Host + WSL.",
   "homepage": "https://kestreldevtools.site/radar.html",
   "repository": {

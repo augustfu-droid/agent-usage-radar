@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const pkg = JSON.parse(read('package.json'));
+
+// New installs reach the tool three ways: `npx agent-usage-radar`, the MCP
+// snippet a user pastes into their client config, and the Gemini extension
+// manifest. The last two pin an explicit version, so they do not follow the
+// `latest` tag. When they fall behind a release, the user who copies the
+// documented snippet installs the previous build — including builds that crash
+// on their Node — while the page they came from advertises the fix. That is
+// exactly what happened between 1.2.4 and 1.2.5.
+//
+// These assertions make the pin a release blocker instead of something noticed
+// a version later.
+
+const pinned = (text) => [...text.matchAll(/agent-usage-radar@(\d+\.\d+\.\d+)/g)].map((m) => m[1]);
+
+test('no documented install pin is behind package.json', () => {
+  for (const file of ['README.md', 'gemini-extension.json']) {
+    for (const v of pinned(read(file))) {
+      assert.equal(v, pkg.version, `${file} pins agent-usage-radar@${v}, package.json is ${pkg.version}`);
+    }
+  }
+});
+
+test('the MCP registry manifest tracks the published version', () => {
+  const server = JSON.parse(read('server.json'));
+  assert.equal(server.version, pkg.version, 'server.json version');
+  for (const p of server.packages) {
+    assert.equal(p.version, pkg.version, `server.json package ${p.identifier} version`);
+  }
+});
+
+test('the release tarball link in the README is the current version', () => {
+  // A stale tarball URL 404s, so the manual-install path silently breaks for
+  // anyone who cannot use npx.
+  const links = [...read('README.md').matchAll(/agent-usage-radar-(\d+\.\d+\.\d+)\.tgz/g)].map((m) => m[1]);
+  for (const v of links) assert.equal(v, pkg.version, `README links a ${v} tarball`);
+});
