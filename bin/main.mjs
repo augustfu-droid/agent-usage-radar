@@ -7,7 +7,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { runFullScan, validateDateRange } from '../src/engine/scan-all.mjs';
 import { PRICE_FEED_SCHEMA_UNSUPPORTED, PRICING_SCHEMA_VERSION, syncPricingCatalog } from '../src/pricing/catalog.mjs';
-import { loadOrInitLicenseState, activateBuyoutLicense, PRO_UPGRADE_NOTICE, trialReminder, scanClosingNote } from '../src/license/trial-and-buyout.mjs';
+import { loadOrInitLicenseState, peekLicenseState, activateBuyoutLicense, PRO_UPGRADE_NOTICE, trialReminder, scanClosingNote } from '../src/license/trial-and-buyout.mjs';
 import { assertZeroPii, publicLicenseStatus } from '../src/utils/sanitize.mjs';
 import { startMcpServer } from '../src/mcp/server.mjs';
 
@@ -39,7 +39,7 @@ const needPro = () => Boolean(loadOrInitLicenseState().active);
  */
 function maybeRemindTrial(command) {
   if (command === 'status' || command === 'activate' || command === 'help') return;
-  const notice = trialReminder(loadOrInitLicenseState());
+  const notice = trialReminder(peekLicenseState());
   if (notice) console.error(notice);
 }
 const currency = (n) => n.toFixed(2);
@@ -112,7 +112,7 @@ function printTerminalSummary(report) {
   // The scan just printed the money. This is the one moment the user cares what
   // else the tool can do, so the closing note goes here rather than after a
   // command that has already been refused.
-  const closing = scanClosingNote(loadOrInitLicenseState(), s.totalActualUsd);
+  const closing = scanClosingNote(peekLicenseState(), s.totalActualUsd);
   if (closing) console.log(closing + '\n');
 }
 
@@ -188,7 +188,10 @@ async function main() {
         break;
       }
       case 'status':
-        console.log(JSON.stringify(publicLicenseStatus(loadOrInitLicenseState()), null, 2));
+        // Diagnostics only. `loadOrInitLicenseState` here would start the
+        // 14-day trial for someone who just wanted to confirm the install, and
+        // a reader who checks now and evaluates next week finds the trial gone.
+        console.log(JSON.stringify(publicLicenseStatus(peekLicenseState()), null, 2));
         break;
       case 'activate':
         await activateBuyoutLicense(argument);

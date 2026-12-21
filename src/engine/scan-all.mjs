@@ -4,7 +4,7 @@
 import { discoverEnvironments } from '../utils/wsl-discovery.mjs';
 import { projectPublicReport, publicLicenseStatus } from '../utils/sanitize.mjs';
 import { loadPricingCatalog, estimateTokenCost, estimateCreditCost, inferVendorFromModel, publicModelId, publicModelMetadata } from '../pricing/catalog.mjs';
-import { loadOrInitLicenseState } from '../license/trial-and-buyout.mjs';
+import { peekLicenseState } from '../license/trial-and-buyout.mjs';
 import { reconcileToolHistory } from '../ledger/history-ledger.mjs';
 import { scanAntigravity } from '../adapters/antigravity.mjs';
 import { scanCodex } from '../adapters/codex.mjs';
@@ -434,10 +434,14 @@ export async function runFullScan(options = {}) {
     await Promise.all(adapters.map(([scope, scan]) => runAdapter(scope, scan, environment)));
   }
 
-  const license = publicLicenseStatus(loadOrInitLicenseState());
+  // Read-only: a free `scan` must not start the 14-day clock. The history
+  // ledger is the part of the scan that Pro pays for, so it follows a trial
+  // that has actually begun, not one that is merely still available.
+  const license = publicLicenseStatus(peekLicenseState());
+  const entitlementStarted = license.tier === 'pro_licensed' || license.code === 'TRIAL_ACTIVE';
   let ledgerStatus = null;
   let records = current;
-  if (license.active) {
+  if (entitlementStarted) {
     try {
       const history = reconcileToolHistory(current, {
         envIds, dbPath: options.historyDbPath, persist: options.persistLedger !== false,

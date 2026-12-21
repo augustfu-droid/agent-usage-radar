@@ -61,6 +61,8 @@ test('scan output ends with the note instead of a bare row of equals', async () 
   const src = readFileSync(new URL('../bin/main.mjs', import.meta.url), 'utf8');
   // The closing note has to be the last thing printed, and it must be gated on
   // the function rather than inlined, so license state stays in one module.
-  assert.match(src, /const closing = scanClosingNote\(loadOrInitLicenseState\(\), s\.totalActualUsd\)/);
+  // It reads the probe, not the initializer: ending a free scan (or even a
+  // refused Pro command) must never be what starts the trial clock.
+  assert.match(src, /const closing = scanClosingNote\(peekLicenseState\(\), s\.totalActualUsd\)/);
   assert.match(src, /if \(closing\) console\.log\(closing/);
 });

@@ -32,6 +32,8 @@ export const TRIAL_REMINDER_DAYS = [7, 3, 1];
  */
 export function trialReminder(status) {
   if (!status || status.tier !== 'pro_trial' || status.active !== true) return null;
+  // A trial that has not begun has no deadline to remind anyone about.
+  if (status.code === 'TRIAL_NOT_STARTED') return null;
   const days = status.daysRemaining;
   if (!Number.isSafeInteger(days) || !TRIAL_REMINDER_DAYS.includes(days)) return null;
   const tail = days === 1 ? 'last day of the Pro trial' : `${days} days left in the Pro trial`;
@@ -58,7 +60,13 @@ export function scanClosingNote(status, knownUsd) {
   const money = Number.isFinite(spent) && spent > 0 ? `$${spent.toFixed(2)}` : null;
   const found = money ? `Found ${money} of known spend.` : 'Scan complete.';
   const lines = [];
-  if (status?.tier === 'pro_trial' && status.active === true) {
+  if (status?.tier === 'pro_trial' && status.code === 'TRIAL_NOT_STARTED') {
+    // The trial is an unopened offer, not a running clock. Saying "active"
+    // here would be a lie the user can check with `status`.
+    lines.push(`${found} Your ${TRIAL_DAYS}-day Pro trial has not started yet.`);
+    lines.push('  • Start it when you want the dashboard: npx agent-usage-radar html');
+    lines.push('  • Machine-readable copy: npx agent-usage-radar json --out usage.json');
+  } else if (status?.tier === 'pro_trial' && status.active === true) {
     const days = status.daysRemaining;
     const left = Number.isSafeInteger(days) ? ` — ${days} day${days === 1 ? '' : 's'} left` : '';
     lines.push(`${found} Pro trial active${left}.`);
@@ -232,60 +240,91 @@ export function createLicenseManager({ stateDir, fingerprint, trustedPublicKeyPe
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw fail('LICENSE_STATE_INVALID');
     return value;
   }
-  function getStatus(nowOverride) {
-    try { const result = locked(() => {
-      const now = nowOverride === undefined ? clock() : nowOverride;
-      if (!validNow(now)) return inactive('LICENSE_CLOCK_INVALID');
-      let state = readState();
-      const salt = maybeRead(saltFile);
-      if (state === null) {
-        // Partial initialization is recoverable only by support, never a new free trial.
-        if (salt !== null) return inactive('LICENSE_STATE_INVALID');
-        const freshSalt = crypto.randomBytes(32).toString('hex');
-        fs.writeFileSync(saltFile, freshSalt, { flag: 'wx', mode: 0o600 });
-        state = { schemaVersion: 2, fingerprint, trialStartedAt: new Date(now).toISOString(),
-          trialExpiresAt: new Date(now + TRIAL_DAYS * DAY_MS).toISOString(), lastSeenAt: new Date(now).toISOString() };
-        state.seal = seal(state, freshSalt);
-        atomicWriteJson(file, state);
-        return { tier: 'pro_trial', active: true, daysRemaining: TRIAL_DAYS, code: 'TRIAL_ACTIVE', activationAvailable: Boolean(trustedPublicKeyPem),
-          trialStartedAt: state.trialStartedAt, trialExpiresAt: state.trialExpiresAt,
-          modeLabel: `Pro Trial (${TRIAL_DAYS}d left)`, checkoutUrl: BUYOUT_CHECKOUT_GLOBAL };
+  /** Shared evaluation. `persist` is false for the read-only probe behind
+   * `status`: a diagnostic command must never create, refresh or consume the
+   * trial. Writes stay in this one place so the two paths cannot diverge.
+   */
+  function evaluate(now, persist) {
+    let state = readState();
+    const salt = maybeRead(saltFile);
+    if (state === null) {
+      // Partial initialization is recoverable only by support, never a new free trial.
+      if (salt !== null) return inactive('LICENSE_STATE_INVALID');
+      if (!persist) {
+        // The entitlement is offered but not yet taken. Round-tripping this
+        // through disk would start the 14-day clock on a user who only asked
+        // whether the tool is installed correctly.
+        return { tier: 'pro_trial', active: true, daysRemaining: TRIAL_DAYS, code: 'TRIAL_NOT_STARTED',
+          activationAvailable: Boolean(trustedPublicKeyPem), trialStartedAt: null, trialExpiresAt: null,
+          modeLabel: `Pro Trial (${TRIAL_DAYS}d available, not started)`, checkoutUrl: BUYOUT_CHECKOUT_GLOBAL };
       }
-      if (state.signedToken || state.licenseKey) {
-        const check = verifyOfflineSignedToken(state.signedToken || state.licenseKey, trustedPublicKeyPem,
-          { nowMs: now, fingerprint, online: state.mode === 'online' });
-        if (!check.valid) return inactive(check.code);
-        if (state.lastSeenAt !== undefined && (!Number.isFinite(isoMs(state.lastSeenAt)) || now < isoMs(state.lastSeenAt))) return inactive('LICENSE_CLOCK_INVALID');
+      const freshSalt = crypto.randomBytes(32).toString('hex');
+      fs.writeFileSync(saltFile, freshSalt, { flag: 'wx', mode: 0o600 });
+      state = { schemaVersion: 2, fingerprint, trialStartedAt: new Date(now).toISOString(),
+        trialExpiresAt: new Date(now + TRIAL_DAYS * DAY_MS).toISOString(), lastSeenAt: new Date(now).toISOString() };
+      state.seal = seal(state, freshSalt);
+      atomicWriteJson(file, state);
+      return { tier: 'pro_trial', active: true, daysRemaining: TRIAL_DAYS, code: 'TRIAL_ACTIVE', activationAvailable: Boolean(trustedPublicKeyPem),
+        trialStartedAt: state.trialStartedAt, trialExpiresAt: state.trialExpiresAt,
+        modeLabel: `Pro Trial (${TRIAL_DAYS}d left)`, checkoutUrl: BUYOUT_CHECKOUT_GLOBAL };
+    }
+    if (state.signedToken || state.licenseKey) {
+      const check = verifyOfflineSignedToken(state.signedToken || state.licenseKey, trustedPublicKeyPem,
+        { nowMs: now, fingerprint, online: state.mode === 'online' });
+      if (!check.valid) return inactive(check.code);
+      if (state.lastSeenAt !== undefined && (!Number.isFinite(isoMs(state.lastSeenAt)) || now < isoMs(state.lastSeenAt))) return inactive('LICENSE_CLOCK_INVALID');
+      if (persist) {
         const preservedInstanceId = sanitizeInstanceId(state.instanceId);
         atomicWriteJson(file, { schemaVersion: 2, signedToken: state.signedToken || state.licenseKey,
           mode: state.mode === 'online' ? 'online' : 'offline',
           ...(preservedInstanceId ? { instanceId: preservedInstanceId } : {}),
           lastSeenAt: new Date(now).toISOString() });
-        return { tier: 'pro_licensed', active: true, daysRemaining: null, expiresAt: check.expiresAt, activationAvailable: Boolean(trustedPublicKeyPem),
-          modeLabel: check.expiresAt === null ? 'Perpetual Pro (Signature Verified)' : 'Pro (Signature Verified)',
-          code: 'LICENSE_ACTIVE', checkoutUrl: BUYOUT_CHECKOUT_GLOBAL };
       }
-      if (!salt || !/^[a-f0-9]{64}$/.test(salt) || state.fingerprint !== fingerprint) return inactive('LICENSE_STATE_INVALID');
-      const start = isoMs(state.trialStartedAt), end = isoMs(state.trialExpiresAt);
-      if (!Number.isFinite(start) || end - start !== TRIAL_DAYS * DAY_MS) return inactive('LICENSE_STATE_INVALID');
-      if (state.schemaVersion === 1) {
-        // Preserve the original deadline of a valid old trial. No new entitlement is created.
-        const legacy = crypto.createHmac('sha256', salt).update(`${fingerprint}|${state.trialStartedAt}|${state.trialExpiresAt}`).digest('hex').slice(0, 24);
-        if (state.seal !== legacy) return inactive('LICENSE_STATE_INVALID');
-        state = { schemaVersion: 2, fingerprint, trialStartedAt: state.trialStartedAt,
-          trialExpiresAt: state.trialExpiresAt, lastSeenAt: state.trialStartedAt };
-        state.seal = seal(state, salt);
-      }
-      if (state.schemaVersion !== 2 || state.seal !== seal(state, salt) || !Number.isFinite(isoMs(state.lastSeenAt))) return inactive('LICENSE_STATE_INVALID');
-      if (now < start || now < isoMs(state.lastSeenAt)) return inactive('LICENSE_CLOCK_INVALID');
+      return { tier: 'pro_licensed', active: true, daysRemaining: null, expiresAt: check.expiresAt, activationAvailable: Boolean(trustedPublicKeyPem),
+        modeLabel: check.expiresAt === null ? 'Perpetual Pro (Signature Verified)' : 'Pro (Signature Verified)',
+        code: 'LICENSE_ACTIVE', checkoutUrl: BUYOUT_CHECKOUT_GLOBAL };
+    }
+    if (!salt || !/^[a-f0-9]{64}$/.test(salt) || state.fingerprint !== fingerprint) return inactive('LICENSE_STATE_INVALID');
+    const start = isoMs(state.trialStartedAt), end = isoMs(state.trialExpiresAt);
+    if (!Number.isFinite(start) || end - start !== TRIAL_DAYS * DAY_MS) return inactive('LICENSE_STATE_INVALID');
+    if (state.schemaVersion === 1) {
+      // Preserve the original deadline of a valid old trial. No new entitlement is created.
+      const legacy = crypto.createHmac('sha256', salt).update(`${fingerprint}|${state.trialStartedAt}|${state.trialExpiresAt}`).digest('hex').slice(0, 24);
+      if (state.seal !== legacy) return inactive('LICENSE_STATE_INVALID');
+      state = { schemaVersion: 2, fingerprint, trialStartedAt: state.trialStartedAt,
+        trialExpiresAt: state.trialExpiresAt, lastSeenAt: state.trialStartedAt };
+      state.seal = seal(state, salt);
+    }
+    if (state.schemaVersion !== 2 || state.seal !== seal(state, salt) || !Number.isFinite(isoMs(state.lastSeenAt))) return inactive('LICENSE_STATE_INVALID');
+    if (now < start || now < isoMs(state.lastSeenAt)) return inactive('LICENSE_CLOCK_INVALID');
+    if (persist) {
       state.lastSeenAt = new Date(now).toISOString(); state.seal = seal(state, salt);
       atomicWriteJson(file, state);
-      const daysRemaining = Math.ceil(Math.max(0, end - now) / DAY_MS);
-      return daysRemaining ? { tier: 'pro_trial', active: true, daysRemaining, code: 'TRIAL_ACTIVE', activationAvailable: Boolean(trustedPublicKeyPem),
-        trialStartedAt: state.trialStartedAt, trialExpiresAt: state.trialExpiresAt,
-        modeLabel: `Pro Trial (${daysRemaining}d left)`, checkoutUrl: BUYOUT_CHECKOUT_GLOBAL } : inactive('TRIAL_ENDED');
-    }); return { ...result, activationAvailable: Boolean(trustedPublicKeyPem) };
+    }
+    const daysRemaining = Math.ceil(Math.max(0, end - now) / DAY_MS);
+    return daysRemaining ? { tier: 'pro_trial', active: true, daysRemaining, code: 'TRIAL_ACTIVE', activationAvailable: Boolean(trustedPublicKeyPem),
+      trialStartedAt: state.trialStartedAt, trialExpiresAt: state.trialExpiresAt,
+      modeLabel: `Pro Trial (${daysRemaining}d left)`, checkoutUrl: BUYOUT_CHECKOUT_GLOBAL } : inactive('TRIAL_ENDED');
+  }
+  const statusAt = (nowOverride, persist) => {
+    const now = nowOverride === undefined ? clock() : nowOverride;
+    if (!validNow(now)) return inactive('LICENSE_CLOCK_INVALID');
+    return evaluate(now, persist);
+  };
+  function getStatus(nowOverride) {
+    try {
+      const result = locked(() => statusAt(nowOverride, true));
+      return { ...result, activationAvailable: Boolean(trustedPublicKeyPem) };
     } catch { return { ...inactive('LICENSE_STATE_UNAVAILABLE'), activationAvailable: Boolean(trustedPublicKeyPem) }; }
+  }
+  /** Read-only: reports what the user would be entitled to, without creating
+   * any state. Deliberately takes no lock, because acquiring one would create
+   * the state directory and the lock database on a machine that has neither.
+   * Never use this to authorize a Pro feature.
+   */
+  function peekStatus(nowOverride) {
+    try { return { ...statusAt(nowOverride, false), activationAvailable: Boolean(trustedPublicKeyPem) }; }
+    catch { return { ...inactive('LICENSE_STATE_UNAVAILABLE'), activationAvailable: Boolean(trustedPublicKeyPem) }; }
   }
   async function activate(licenseKey) {
     if (!trustedPublicKeyPem) throw fail('LICENSE_TRUST_UNAVAILABLE');
@@ -338,7 +377,7 @@ export function createLicenseManager({ stateDir, fingerprint, trustedPublicKeyPe
     }); } catch { throw fail('LICENSE_STATE_UNAVAILABLE'); }
     return { tier: 'pro_licensed', mode };
   }
-  return Object.freeze({ getStatus, activate });
+  return Object.freeze({ getStatus, peekStatus, activate });
 }
 function productionManager() {
   // Preserve the original default state and schema-1 migration; report/cache
@@ -349,5 +388,12 @@ function productionManager() {
 }
 export function loadOrInitLicenseState(nowMs) {
   try { return productionManager().getStatus(nowMs); } catch { return inactive('LICENSE_STATE_UNAVAILABLE'); }
+}
+/** Diagnostic view of the license. Unlike loadOrInitLicenseState it never
+ * starts the trial clock, so `status` on a fresh install reports 14 days
+ * available instead of silently burning day one.
+ */
+export function peekLicenseState(nowMs) {
+  try { return productionManager().peekStatus(nowMs); } catch { return inactive('LICENSE_STATE_UNAVAILABLE'); }
 }
 export async function activateBuyoutLicense(key) { return productionManager().activate(key); }

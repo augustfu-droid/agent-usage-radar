@@ -21,12 +21,12 @@
 
 ## Quick Start (1 Command, Zero Install)
 
-**Trial timing** — On a fresh setup, the first `scan`, `status` check or MCP server launch starts a single 14-day Pro trial. No card is required. `scan` and `sync-prices` remain free after it ends.
+**Trial timing** — Your 14-day Pro trial starts the first time you actually use a Pro feature (`html`, `json`, `ui` or `mcp`), not when you look around. `status` and `scan` never start the clock, so checking whether the tool installed correctly costs you nothing. No card is required, `scan` and `sync-prices` stay free forever, and `status` shows `TRIAL_NOT_STARTED` until the trial really begins.
 
 **If `npx` resolves an older version** — the newest build is also attached to each [GitHub Release](https://github.com/augustfu-droid/agent-usage-radar/releases/latest) as a tarball, which installs identically and needs no registry:
 
 ```bash
-npm install -g https://github.com/augustfu-droid/agent-usage-radar/releases/latest/download/agent-usage-radar-1.2.6.tgz
+npm install -g https://github.com/augustfu-droid/agent-usage-radar/releases/latest/download/agent-usage-radar-1.2.7.tgz
 agent-usage-radar scan
 ```
 
@@ -98,7 +98,7 @@ codex plugin marketplace add augustfu-droid/agent-usage-radar
 codex plugin add agent-usage-radar@kestrel-radar
 ```
 
-Both plugins run `npx -y agent-usage-radar@1.2.6 mcp`. The first run can download the package from npm. A tool call checks local usage logs, including accessible WSL distributions by default. Your client receives the results and may share them with its model provider. For a host-only check, ask your agent to run `get_ai_usage_summary` with `includeWsl` set to `false`.
+Both plugins run `npx -y agent-usage-radar@1.2.7 mcp`. The first run can download the package from npm. A tool call checks local usage logs, including accessible WSL distributions by default. Your client receives the results and may share them with its model provider. For a host-only check, ask your agent to run `get_ai_usage_summary` with `includeWsl` set to `false`.
 
 ### Manual MCP configuration
 
@@ -109,7 +109,7 @@ To configure Radar without a marketplace, add the following entry to your client
   "mcpServers": {
     "agent-usage-radar": {
       "command": "npx",
-      "args": ["-y", "agent-usage-radar@1.2.6", "mcp"]
+      "args": ["-y", "agent-usage-radar@1.2.7", "mcp"]
     }
   }
 }

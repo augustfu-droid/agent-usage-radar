@@ -43,3 +43,13 @@ test('the release tarball link in the README is the current version', () => {
   const links = [...read('README.md').matchAll(/agent-usage-radar-(\d+\.\d+\.\d+)\.tgz/g)].map((m) => m[1]);
   for (const v of links) assert.equal(v, pkg.version, `README links a ${v} tarball`);
 });
+
+test('package-lock.json reports the same version as package.json', () => {
+  // npm writes both the root and the "" package entry. They sat at 1.2.4 while
+  // package.json was already at 1.2.6, because nothing checked them — a lock
+  // file that disagrees with the manifest makes `npm ci` and the release
+  // metadata describe two different builds.
+  const lock = JSON.parse(read('package-lock.json'));
+  assert.equal(lock.version, pkg.version, 'package-lock.json root version');
+  assert.equal(lock.packages?.['']?.version, pkg.version, 'package-lock.json "" package version');
+});
