@@ -66,8 +66,8 @@ async function checkMcp() {
     assert.equal((await stopped)[0], 0);
     assert.equal(replies.get(1)?.serverInfo?.name, 'agent-usage-radar');
     assert.deepEqual(replies.get(2)?.tools?.map(t => t.name).sort(),
-      ['check_daily_token_budget', 'get_ai_usage_summary', 'get_model_cost_breakdown']);
-    console.log('PASS MCP initialization and three advertised tools');
+      ['check_daily_token_budget', 'forecast_monthly_budget', 'get_ai_usage_summary', 'get_model_cost_breakdown']);
+    console.log('PASS MCP initialization and four advertised tools');
   } finally {
     clearTimeout(timer);
     server.kill();

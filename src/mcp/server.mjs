@@ -1,13 +1,19 @@
 /**
- * Zero-dependency stdio MCP interface for local usage reports.
+ * Zero-dependency stdio MCP interface for local usage reports & budget guards.
  */
 import readline from 'node:readline';
 import os from 'node:os';
 import { runFullScan } from '../engine/scan-all.mjs';
 import { loadOrInitLicenseState, isFreeMcpTool, FREE_MCP_TOOLS } from '../license/trial-and-buyout.mjs';
 import { assertZeroPii } from '../utils/sanitize.mjs';
+import { computeBudgetForecast } from '../budget/forecast.mjs';
 
 const includeWsl = { type: 'boolean', description: 'Include default WSL accounts (default true).' };
+const recordedOnly = {
+  type: 'boolean',
+  description: 'Forecast using only direct metered API bills, excluding API-equivalent token estimates (default false).',
+};
+
 const tools = [
   {
     name: 'get_ai_usage_summary',
@@ -24,10 +30,29 @@ const tools = [
   },
   {
     name: 'check_daily_token_budget',
-    description: 'Compare observed UTC-day usage against a USD threshold and flag gaps in coverage. Free forever.',
+    description: 'Compare observed UTC-day usage against a daily USD threshold with recorded-vs-estimated breakdown and recommendation. Free forever.',
     inputSchema: {
       type: 'object',
-      properties: { includeWsl, dailyBudgetUsd: { type: 'number', minimum: 0, default: 20 } },
+      properties: {
+        includeWsl,
+        dailyBudgetUsd: { type: 'number', minimum: 0, default: 20 },
+        recordedOnly,
+      },
+    },
+  },
+  {
+    name: 'forecast_monthly_budget',
+    description: 'Compute month-to-date AI spend, trailing daily burn rate, projected month-end spend, exact exhaustion date, safe daily cap, and top burning agents/models before an overrun occurs. Requires Pro.',
+    inputSchema: {
+      type: 'object',
+      required: ['monthlyBudgetUsd'],
+      properties: {
+        includeWsl,
+        monthlyBudgetUsd: { type: 'number', exclusiveMinimum: 0, description: 'Monthly USD spending budget (e.g. 200).' },
+        dailyBudgetUsd: { type: 'number', exclusiveMinimum: 0, description: 'Optional daily USD budget guard.' },
+        windowDays: { type: 'integer', minimum: 1, maximum: 31, default: 7, description: 'Trailing burn-rate window in days (1-31, default 7).' },
+        recordedOnly,
+      },
     },
   },
 ];
@@ -62,7 +87,7 @@ function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function buildPayload(name, args, report) {
+export function buildPayload(name, args, report, now = new Date()) {
   if (name === 'get_ai_usage_summary') {
     return {
       summary: report.summary,
@@ -85,30 +110,70 @@ function buildPayload(name, args, report) {
     };
   }
 
+  if (name === 'forecast_monthly_budget') {
+    return computeBudgetForecast(report, {
+      monthlyBudgetUsd: args.monthlyBudgetUsd,
+      dailyBudgetUsd: args.dailyBudgetUsd ?? null,
+      windowDays: args.windowDays ?? 7,
+      recordedOnly: Boolean(args.recordedOnly),
+      now,
+    });
+  }
+
+  // check_daily_token_budget — backwards-compatible shape + actionable guard fields
   const threshold = args.dailyBudgetUsd ?? 20;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = typeof now === 'string' ? now : new Date(now).toISOString().slice(0, 10);
   const daily = report.dailySeries.find((row) => row.day === today);
-  const knownUsd = daily?.knownUsd ?? 0;
+  const useRecordedOnly = Boolean(args.recordedOnly);
+  const knownUsd = useRecordedOnly ? (daily?.recordedUsd ?? 0) : (daily?.knownUsd ?? 0);
   const coverageIncomplete = report.summary.sourceCoverageIncomplete
     || report.summary.hasUndatedUsage
     || daily?.hasUnpricedActivity === true;
+  const remainingDailyUsd = Number((threshold - knownUsd).toFixed(2));
+  const dailyUtilizationPct = threshold > 0 ? Number(((knownUsd / threshold) * 100).toFixed(2)) : (knownUsd > 0 ? 100 : 0);
+
+  let recommendation = 'ok';
+  if (knownUsd > threshold) {
+    recommendation = 'over_budget';
+  } else if (dailyUtilizationPct >= 80) {
+    recommendation = 'downgrade_model';
+  } else if (dailyUtilizationPct >= 60) {
+    recommendation = 'caution';
+  }
+
   return {
     date: today,
     dailyBudgetUsd: threshold,
     todayKnownUsd: knownUsd,
+    todayRecordedUsd: Number((daily?.recordedUsd ?? 0).toFixed(2)),
+    todayEstimatedUsd: Number((daily?.estimatedUsd ?? 0).toFixed(2)),
     todayApproxUsd: coverageIncomplete ? null : knownUsd,
+    remainingDailyUsd,
+    dailyUtilizationPct,
     overBudget: knownUsd > threshold ? true : coverageIncomplete ? null : false,
+    recommendation,
     coverageIncomplete,
     hasActivityToday: Boolean(daily),
     recent7Days: report.dailySeries.slice(-7),
   };
 }
 
-function validateArgs(args) {
-  return isObject(args)
-    && (args.includeWsl === undefined || typeof args.includeWsl === 'boolean')
-    && (args.limit === undefined || (Number.isInteger(args.limit) && args.limit >= 0 && args.limit <= 100))
-    && (args.dailyBudgetUsd === undefined || (Number.isFinite(args.dailyBudgetUsd) && args.dailyBudgetUsd >= 0));
+export function validateArgs(name, args) {
+  if (!isObject(args)) return false;
+  if (args.includeWsl !== undefined && typeof args.includeWsl !== 'boolean') return false;
+  if (args.recordedOnly !== undefined && typeof args.recordedOnly !== 'boolean') return false;
+  if (args.limit !== undefined && (!Number.isInteger(args.limit) || args.limit < 0 || args.limit > 100)) return false;
+  if (name === 'check_daily_token_budget' && (args.monthlyBudgetUsd !== undefined || args.windowDays !== undefined)) return false;
+  if (args.windowDays !== undefined && (!Number.isInteger(args.windowDays) || args.windowDays < 1 || args.windowDays > 31)) return false;
+  if (args.dailyBudgetUsd !== undefined) {
+    const min = name === 'forecast_monthly_budget' ? Number.MIN_VALUE : 0;
+    if (!Number.isFinite(args.dailyBudgetUsd) || args.dailyBudgetUsd < min) return false;
+  }
+  if (args.monthlyBudgetUsd !== undefined && (!Number.isFinite(args.monthlyBudgetUsd) || args.monthlyBudgetUsd <= 0)) return false;
+  if (name === 'forecast_monthly_budget' && (args.monthlyBudgetUsd === undefined || !Number.isFinite(args.monthlyBudgetUsd) || args.monthlyBudgetUsd <= 0)) {
+    return false;
+  }
+  return true;
 }
 
 export async function startMcpServer() {
@@ -160,7 +225,7 @@ export async function startMcpServer() {
         }
 
         const { name, arguments: args = {} } = isObject(params) ? params : {};
-        if (!tools.some((tool) => tool.name === name) || !validateArgs(args)) {
+        if (!tools.some((tool) => tool.name === name) || !validateArgs(name, args)) {
           sendError(id, -32602, 'Invalid tool or arguments');
           continue;
         }

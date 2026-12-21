@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/agent-usage-radar?color=14B8A6&style=flat-square)](https://www.npmjs.com/package/agent-usage-radar)
 [![Node >=22.13](https://img.shields.io/badge/node-%3E%3D22.13%20(node%3Asqlite)-38BDF8?style=flat-square)](https://nodejs.org/)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-22C55E?style=flat-square)](./package.json)
-[![Tests](https://img.shields.io/badge/tests-136%2F136%20passing-22C55E?style=flat-square)](./test)
+[![Tests](https://img.shields.io/badge/tests-146%2F146%20passing-22C55E?style=flat-square)](./test)
 [![License: MIT](https://img.shields.io/badge/license-MIT%20Core-F59E0B?style=flat-square)](./package.json)
 [![Live Benchmark](https://img.shields.io/badge/benchmark-%26%20pricing-0EA5E9?style=flat-square)](https://kestreldevtools.site/radar.html)
 [![HOL Guard](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Daugustfu-droid%252Fagent-usage-radar%26metric%3Drelease)](https://hol.org/registry/plugins/augustfu-droid%2Fagent-usage-radar?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=augustfu-droid%2Fagent-usage-radar&ref=plugin-author-5dc237a4)
@@ -21,7 +21,7 @@
 
 ## Quick Start (1 Command, Zero Install)
 
-**Trial timing** — Your 14-day Pro trial starts the first time you actually use a Pro feature (`html`, `json`, `ui` or `mcp`), not when you look around. `status` and `scan` never start the clock, so checking whether the tool installed correctly costs you nothing. No card is required, `scan` and `sync-prices` stay free forever, and `status` shows `TRIAL_NOT_STARTED` until the trial really begins.
+**Trial timing** — Your 14-day Pro trial starts the first time you actually use a Pro feature (`budget`, `html`, `ui`, full-history `json`, or the Pro MCP tools), not when you look around. `status`, `scan`, last-7-days `json`, and `check_daily_token_budget` never start the clock, so checking whether the tool installed correctly costs you nothing. No card is required, and `status` shows `TRIAL_NOT_STARTED` until the trial really begins.
 
 **If `npx` resolves an older version** — the newest build is also attached to each [GitHub Release](https://github.com/augustfu-droid/agent-usage-radar/releases/latest) as a tarball, which installs identically and needs no registry:
 
@@ -37,17 +37,21 @@ npx agent-usage-radar scan
 # Filter any scan/export by date range (ISO YYYY-MM-DD, UTC)
 npx agent-usage-radar scan --from 2026-11-01 --to 2026-11-30
 
-# 2. Launch local loopback GUI (127.0.0.1, date-range picker, bilingual EN/ZH, $/¥ toggle)
+# 2. Forecast when you will hit your monthly/daily budget + top burn drivers (Trial / Pro)
+npx agent-usage-radar budget --monthly 200
+npx agent-usage-radar budget --monthly 200 --daily 15 --recorded-only --json
+
+# 3. Launch local loopback GUI (127.0.0.1, date-range picker, bilingual EN/ZH, $/¥ toggle)
 npx agent-usage-radar ui
 
-# 3. Export offline single-file HTML dashboard or Zero-PII JSON
+# 4. Export offline single-file HTML dashboard or Zero-PII JSON
 npx agent-usage-radar html --out radar-report.html --from 2026-11-01 --to 2026-11-30
 npx agent-usage-radar json --out radar-report.json --from 2026-11-01 --to 2026-11-30
 
-# 4. Sync daily Schema 2 first-party pricing catalog
+# 5. Sync daily Schema 2 first-party pricing catalog
 npx agent-usage-radar sync-prices
 
-# 5. Run built-in stdio MCP server so agents can check their own spend & daily budget
+# 6. Run built-in stdio MCP server so agents can check their own spend & budget runway before overspending
 npx agent-usage-radar mcp
 ```
 
@@ -73,7 +77,7 @@ npx agent-usage-radar mcp
 - **No cache double-counting**: OpenAI Codex's `input_tokens` *includes* `cached_input_tokens`, whereas Anthropic/Antigravity/Hermes report cache reads as a separate disjoint bucket. Each adapter normalizes exact token buckets before summation.
 - **No fabricated splits or guessed prices**: Pruned aggregate-only threads remain explicitly `unsplit`; models without verified first-party rates or expired promotional tiers remain `unpriced` instead of silently estimating `$0` or guessing.
 - **Zero-PII public projection**: Raw prompts, user paths, machine hostnames, account IDs, and license signatures never leave their local sources and are stripped from all exported JSON/HTML reports.
-- **Verified across platforms**: `83/83` automated regression tests covering live WAL writers, date-range filtering, partial/full log rotation, clock rollback, macOS/Windows/WSL2 discovery, and Schema 2 price validation.
+- **Verified across platforms**: Automated regression suite covering live WAL writers, date-range filtering, monthly/daily burn-rate forecasting, partial/full log rotation, clock rollback, macOS/Windows/WSL2 discovery, and Schema 2 price validation.
 
 ---
 
@@ -83,7 +87,7 @@ npx agent-usage-radar mcp
 
 You'll need Node.js 22.13+ and `npx` on your PATH. Pick one method per client. Skip the plugin if you already configured Radar manually in that client.
 
-**Before enabling the plugin** — Your client lists tools on connect, which no longer starts the trial; only a real tool call does. `check_daily_token_budget` stays free forever, so an agent can hold a budget without a licence. The other two tools need a trial or a [Pro license](#community-mit-vs-pro-perpetual-buyout).
+**Before enabling the plugin** — Your client lists tools on connect, which no longer starts the trial; only a real Pro tool call does. `check_daily_token_budget` stays free forever, so an agent can hold a daily budget without a licence. The other three tools (`get_ai_usage_summary`, `get_model_cost_breakdown`, `forecast_monthly_budget`) need a trial or a [Pro license](#community-mit-vs-pro-perpetual-buyout).
 
 **Claude Code 2.1.275+** — Run this in a Claude Code session.
 
@@ -102,7 +106,7 @@ Both plugins run `npx -y agent-usage-radar@1.2.11 mcp`. The first run can downlo
 
 ### Manual MCP configuration
 
-To configure Radar without a marketplace, add the following entry to your client's MCP settings. It provides `get_ai_usage_summary`, `get_model_cost_breakdown` and `check_daily_token_budget`.
+To configure Radar without a marketplace, add the following entry to your client's MCP settings. It provides `get_ai_usage_summary`, `get_model_cost_breakdown`, `check_daily_token_budget` and `forecast_monthly_budget`.
 
 ```json
 {
@@ -125,8 +129,8 @@ The free tier is a product, not a refusal — you can confirm the tool reads you
   - `scan` — terminal usage summary across every local agent, IDE and AIGC studio.
   - `sync-prices` — update the local Schema 2 price catalog.
   - `json` — Zero-PII export of the **last 7 days**, so the numbers can leave the tool.
-  - `mcp` — the server starts and serves `check_daily_token_budget` **permanently**, so an agent can hold its own budget before it overspends.
-- **Pro — 14-Day Free Trial (auto-enabled on first real use, no credit card)**: interactive loopback GUI (`ui`), offline HTML dashboard (`html`), `json` export with **no time limit**, the persistent SQLite rotation ledger, and the two MCP tools that answer where the money actually went (`get_ai_usage_summary`, `get_model_cost_breakdown`). After 14 days it downgrades cleanly to Community with all data preserved.
+  - `mcp` — the server starts and serves `check_daily_token_budget` **permanently**, so an agent can hold its own daily budget before it overspends.
+- **Pro — 14-Day Free Trial (auto-enabled on first real Pro use, no credit card)**: monthly & daily burn-rate overrun forecasting (`budget`), interactive loopback GUI (`ui`), offline HTML dashboard (`html`), `json` export with **no time limit**, the persistent SQLite rotation ledger, and the three Pro MCP tools (`get_ai_usage_summary`, `get_model_cost_breakdown`, `forecast_monthly_budget`). After 14 days it downgrades cleanly to Community with all data preserved.
 - **Early-Bird Perpetual Buyout — `$14.90` one-time** *(reg. `$19`, 3 devices, Visa / Mastercard / Apple Pay / **Alipay** via Creem, Ed25519 online receipt + offline `AR1.*` support)*:
   - [**Product Overview & Live Benchmark**](https://kestreldevtools.site/radar.html)
   - [**Buy Pro Perpetual License ($14.90 · Creem)**](https://www.creem.io/product/prod_4WGfr9iaXR585zlZrOtHfk)
