@@ -4,7 +4,7 @@
 import readline from 'node:readline';
 import os from 'node:os';
 import { runFullScan } from '../engine/scan-all.mjs';
-import { loadOrInitLicenseState } from '../license/trial-and-buyout.mjs';
+import { loadOrInitLicenseState, peekLicenseState } from '../license/trial-and-buyout.mjs';
 import { assertZeroPii } from '../utils/sanitize.mjs';
 
 const includeWsl = { type: 'boolean', description: 'Include default WSL accounts (default true).' };
@@ -131,13 +131,19 @@ export async function startMcpServer() {
           result: {
             protocolVersion: '2024-11-05',
             capabilities: { tools: {} },
-            serverInfo: { name: 'agent-usage-radar', version: '1.1.2' },
+            serverInfo: { name: 'agent-usage-radar', version: '1.2.8' },
           },
         });
       } else if (method === 'ping') {
         send({ id, result: {} });
       } else if (method === 'tools/list' || method === 'tools/call') {
-        if (!loadOrInitLicenseState().active) {
+        // `tools/list` is the handshake: every MCP client calls it on connect,
+        // and some reconnect on every launch. Admitting it through the
+        // initializer started the 14-day clock for a user who had only added
+        // the server to their config, so the probe decides entry here and the
+        // initializer is left to a call that actually runs a tool.
+        const admitted = method === 'tools/list' ? peekLicenseState().active : loadOrInitLicenseState().active;
+        if (!admitted) {
           sendError(id, -32001, 'Active trial or signed Pro license required');
           continue;
         }
