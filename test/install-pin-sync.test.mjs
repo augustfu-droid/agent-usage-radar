@@ -44,6 +44,28 @@ test('the release tarball link in the README is the current version', () => {
   for (const v of links) assert.equal(v, pkg.version, `README links a ${v} tarball`);
 });
 
+test('the README tarball link is version-pinned, not routed through /latest', () => {
+  // GitHub resolves `releases/latest/download/<file>` against whichever release
+  // is *currently* latest. A README that hardcodes the filename but goes through
+  // /latest therefore asks the previous release for a tarball it does not have:
+  // v1.2.7's link redirected to the v1.2.6 tag and returned 404, so the "if npx
+  // fails, install from the Release" escape hatch had never worked.
+  const urls = [...read('README.md').matchAll(/https:\/\/github\.com\/[^\s)]+\.tgz/g)].map((m) => m[0]);
+  assert.ok(urls.length > 0, 'README must document a tarball install');
+  for (const url of urls) {
+    assert.doesNotMatch(url, /\/releases\/latest\/download\//, `${url} breaks on the next release`);
+    assert.ok(url.includes(`/releases/download/v${pkg.version}/`), `${url} must pin v${pkg.version}`);
+  }
+});
+
+test('the release workflow attaches the tarball the README links to', () => {
+  // Nothing created the GitHub Release or its asset, so the documented URL
+  // pointed at a page with no files on it.
+  const workflow = read('.github/workflows/release.yml');
+  assert.match(workflow, /gh release create|softprops\/action-gh-release/, 'the tag build must publish a Release');
+  assert.match(workflow, /\.tgz/, 'the Release must carry the tarball asset');
+});
+
 test('package-lock.json reports the same version as package.json', () => {
   // npm writes both the root and the "" package entry. They sat at 1.2.4 while
   // package.json was already at 1.2.6, because nothing checked them — a lock

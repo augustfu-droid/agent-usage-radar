@@ -26,7 +26,7 @@
 **If `npx` resolves an older version** — the newest build is also attached to each [GitHub Release](https://github.com/augustfu-droid/agent-usage-radar/releases/latest) as a tarball, which installs identically and needs no registry:
 
 ```bash
-npm install -g https://github.com/augustfu-droid/agent-usage-radar/releases/latest/download/agent-usage-radar-1.2.7.tgz
+npm install -g https://github.com/augustfu-droid/agent-usage-radar/releases/download/v1.2.7/agent-usage-radar-1.2.7.tgz
 agent-usage-radar scan
 ```
 
