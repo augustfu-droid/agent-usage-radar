@@ -2,6 +2,8 @@
 
 **Zero-dependency local AI agent token & AIGC credit auditor across macOS, Windows, Linux & WSL2.**
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-augustfu-droid-agent-usage-radar-cb903371/badge.svg)](https://www.tensorblock.co/mcp/servers/github-augustfu-droid-agent-usage-radar-cb903371)
+
 [![npm version](https://img.shields.io/npm/v/agent-usage-radar?color=14B8A6&style=flat-square)](https://www.npmjs.com/package/agent-usage-radar)
 [![Node >=22.13](https://img.shields.io/badge/node-%3E%3D22.13%20(node%3Asqlite)-38BDF8?style=flat-square)](https://nodejs.org/)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-22C55E?style=flat-square)](./package.json)
